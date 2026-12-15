@@ -35,7 +35,7 @@
   </nav>
   <p id="hint"></p>
 </main>
-<script src="js/ink.js?v=2.3.0"></script>
+<script src="js/ink.js?v=2.4.0"></script>
 <script>
 'use strict';
 
@@ -60,9 +60,9 @@ let returnPage = 'clock', lastInput = performance.now(), nightActive = false;
 const fullOptions = [10, 20, 50, 100];
 const weekdays = '日一二三四五六';
 const lunar = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', { year: 'numeric', month: 'long', day: 'numeric' });
-const menu=['clock','calendar','photo','words','weather','settings'], cards={};
+const menu=['clock','calendar','photo','words','games','settings'], cards={};
 let cursor=0, authorization=0;
-const titles = { menu:'主菜单',photo:'图片',words:'文字',weather:'天气',upgrade:'固件升级',clock: '时钟', calendar: '日历', settings: '设置' };
+const titles = { menu:'主菜单',photo:'图片',words:'文字',games:'小游戏',coin:'抛硬币',lots:'抽签',upgrade:'固件升级',clock: '时钟', calendar: '日历', settings: '设置' };
 const hashPage = () => location.hash.startsWith('#set') ? 'settings'
   : location.hash.startsWith('#p1') ? 'calendar' : 'menu';
 let page = hashPage();
@@ -82,13 +82,13 @@ const settings = [
   { label: '电池电压', value: () => '4120毫伏 ' + sample.battery + '%' },
   { label: '蓝牙连接', value: () => connected ? '已连接' : '未连接' },
   { label: '充电状态', value: () => charging ? '充电中' : '未充电' },
-  { label: '固件大小', value: () => '115268字节' },
-  { label: '固件余量', value: () => '351676字节' },
+  { label: '固件大小', value: () => '116548字节' },
+  { label: '固件余量', value: () => '350396字节' },
   { label: '今年天数', value: date => {
     const y=date.getFullYear(), start=Date.UTC(y,0,1);
     return (1+(Date.UTC(y,date.getMonth(),date.getDate())-start)/86400000)+' / '+(Date.UTC(y+1,0,1)-start)/86400000;
   } },
-  { label: '关于', value: () => 'v2.3.0' }
+  { label: '关于', value: () => 'v2.4.0' }
 ];
 
 const pad = number => String(number).padStart(2, '0');
@@ -286,6 +286,28 @@ function drawSettings(date) {
   text('长按A返回', 242 - measure('长按A返回'), 114);
 }
 
+const games=['coin','lots'],results={coin:['正面','反面'],lots:['上上签','上签','中签','下签','下下签']};
+let game=0,rounds=0,outcome=0;
+function gameText(s,cx,y,scale){
+  ctx.save();ctx.translate(cx-measure(s)*scale/2,y);ctx.scale(scale,scale);
+  text(s,0,0);ctx.restore();
+}
+function drawGame(){
+  text(titles[page],8,8);rect(8,26,234,1);
+  if(page==='games'){
+    games.forEach((key,i)=>{
+      const x=8+i*120,b=game===i?2:1;
+      rect(x,35,114,b);rect(x,95-b,114,b);rect(x,35,b,60);rect(x+114-b,35,b,60);
+      if(game===i)rect(x+3,38,3,54);
+      gameText(titles[key],x+57,52,2);
+    });
+    centered('A/B 选择  确定进入',125,106);
+  }else{
+    if(rounds)text('# '+rounds,242-measure('# '+rounds),8);
+    gameText(rounds?results[page][outcome]:titles[page],125,43,3);
+    rect(8,96,234,1);text(page==='lots'?'长按确定抽签':'长按确定抛币',8,106);text('长按A返回',187,106);
+  }
+}
 let renderedMinute;
 function render() {
   const date = today();
@@ -308,13 +330,14 @@ function render() {
       if(cursor===i)rect(x+3,y+3,3,38);
       centered(titles[key],x+37,y+16);
     });
-  }else if(page==='upgrade'){
+  }else if(page==='games'||games.includes(page))drawGame();
+  else if(page==='upgrade'){
     const active=authorization>Date.now();
-    text('固件升级',8,10);text('v2.3.0',175,10);rect(8,30,234,1);
+    text('固件升级',8,10);text('v2.4.0',175,10);rect(8,30,234,1);
     centered(connected?'蓝牙已连接':'蓝牙未连接',125,40);
     centered(!sample.bluetooth&&!connected?'请先开启蓝牙广播':active?'请在网页开始升级':'按确定重新授权',125,64);
     centered(active?'授权有效期120秒':'未授权',125,85);centered('长按A返回',125,108);
-  }else if(['photo','words','weather'].includes(page)){
+  }else if(['photo','words'].includes(page)){
     if(cards[page])ctx.putImageData(cards[page],0,0);
     else{text(titles[page],8,10);rect(8,30,234,1);centered('请在网页发送内容',125,60);centered('长按A返回',125,108);}
   }else if (page === 'settings') drawSettings(date);
@@ -327,6 +350,8 @@ function render() {
   canvas.dataset.date = (calendarDate || date).toLocaleDateString('sv-SE');
   const hint = nightActive ? '短按确定选择日期，A 或 B 返回时钟。'
     : page==='menu'?'A / B 选择，确定进入，长按 A 返回。'
+    : page==='games'?'A / B 选择游戏，短按确定进入，长按 A 返回主菜单。'
+    : games.includes(page)?'长按确定 1 秒'+(page==='coin'?'抛硬币':'抽签')+'，长按 A 返回小游戏。'
     : page==='upgrade'?'预览仅模拟授权。请在设备上进入此页，再到网页蓝牙 OTA 开始升级。'
     : page === 'settings' ? [
       '广播关闭后无法搜索设备，已有连接可继续使用。',
@@ -362,7 +387,18 @@ function press(key) {
     if (key==='confirm'||key==='settings') {page='calendar';nightActive=false;}
     else {render();return;}
   }
-  if(page==='upgrade'){
+  if(page==='games'){
+    if(key==='left'||key==='right')game^=1;
+    if(key==='confirm'){page=games[game];rounds=0;}
+    if(key==='back')page='menu';
+  }else if(games.includes(page)){
+    if(key==='back')page='games';
+    if(key==='settings'){
+      let r;
+      do{r=crypto.getRandomValues(new Uint32Array(1))[0];}while(page==='lots'&&r===0xffffffff);
+      outcome=r%results[page].length;rounds=rounds%9999+1;
+    }
+  }else if(page==='upgrade'){
     if(key==='back'){page='settings';authorization=0;}
     if(key==='confirm')authorization=Date.now()+120000;
   }else if (key === 'back') {
@@ -439,8 +475,8 @@ window.addEventListener('hashchange', () => {
 });
 if (embedded) window.addEventListener('message', event => {
   if (event.source !== parent || event.origin !== location.origin) return;
-  if(Number.isInteger(event.data?.slot)&&event.data.slot>=0&&event.data.slot<4){
-    cards[['photo','words','countdown','weather'][event.data.slot]]=event.data.data;
+  if(Number.isInteger(event.data?.slot)&&event.data.slot>=0&&event.data.slot<3){
+    cards[['photo','words','countdown'][event.data.slot]]=event.data.data;
     render();return;
   }
   if (typeof event.data?.previewConnected === 'boolean' && connected !== event.data.previewConnected) {

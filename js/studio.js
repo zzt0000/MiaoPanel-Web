@@ -3,7 +3,7 @@
 'use strict';
 const $=id=>document.getElementById(id), app=window.MiaoContent;
 const canvas=$('paper'), ctx=canvas.getContext('2d',{willReadFrequently:true});
-let photo,weather,autoTarget,fetching=false,busy=false,seq=0;
+let photo,busy=false,seq=0;
 const kind=()=>$('kind').selectedIndex;
 const say=(id,msg,error=false)=>app.status(id,msg,error);
 const title=()=> $('kind').selectedOptions[0].text;
@@ -88,17 +88,6 @@ function compose(k,preview){
     if(delta)number(c,delta,125,42,delta>9999?32:38,44,'天');
     else text(c,'今天',64,24);
     text(c,'时钟和日历 · '+d.value,108);
-  }else{
-    if(!weather)throw Error('定位获取当地天气');
-    const {current:a,daily:d}=weather;
-    text(c,'当地天气',16,12,8,'left');
-    text(c,a.time.slice(5).replace('T',' '),16,12,242,'right');
-    c.fillRect(8,28,234,1);
-    number(c,Math.round(a.temperature_2m),65,38,36,46,'℃');c.fillRect(126,34,1,54);
-    text(c,condition(a.weather_code),50,24,184,'center',106);
-    text(c,'湿度 '+a.relative_humidity_2m+'%',78,12,184);
-    c.fillRect(8,94,234,1);
-    for(let i=0;i<2;i++)text(c,(i?'明日 ':'今日 ')+Math.round(d.temperature_2m_min[i])+'~'+Math.round(d.temperature_2m_max[i])+'℃',111,12,65+120*i,'center',114);
   }
   return {bits:mono(c,k===0&&$('dither').checked,k===0?+$('brightness').value:0),day};
 }
@@ -115,24 +104,6 @@ function render(){
     const data=kind()===2?{name:$('eventName').value.trim(),day:card.day}:ctx.getImageData(0,0,250,128);
     publish(kind(),data);$('sendPage').disabled=busy;}
   catch(e){ctx.fillStyle='black';text(ctx,e.message,64,16);$('sendPage').disabled=true;}
-}
-function condition(c){
-  return c===0?'晴':c<=2?'多云':c===3?'阴':c<=48?'雾':c<=57?'毛毛雨':c<=67?'雨':c<=77?'雪':c<=82?'阵雨':c<=86?'阵雪':'雷雨';
-}
-async function locate(){
-  if(fetching)return false;
-  fetching=true;$('locate').disabled=true;
-  try{
-    say('wxStatus','正在获取位置和天气…');
-    const {coords}=await new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(ok,no,{timeout:12000,maximumAge:300000}));
-    const q=new URLSearchParams({latitude:coords.latitude.toFixed(2),longitude:coords.longitude.toFixed(2),timezone:'auto',forecast_days:2,current:'temperature_2m,weather_code,relative_humidity_2m',daily:'temperature_2m_max,temperature_2m_min'});
-    const r=await fetch('https://api.open-meteo.com/v1/forecast?'+q,{signal:AbortSignal.timeout(15000),referrerPolicy:'no-referrer'});
-    if(!r.ok)throw Error('天气服务暂不可用');
-    const data=await r.json(),a=data.current,d=data.daily;
-    if(!a?.time||![a.temperature_2m,a.weather_code,a.relative_humidity_2m,d?.temperature_2m_max?.[0],d?.temperature_2m_max?.[1],d?.temperature_2m_min?.[0],d?.temperature_2m_min?.[1]].every(Number.isFinite))throw Error('天气数据不完整');
-    weather=data;render();say('wxStatus','天气已更新 · '+a.time.replace('T',' '));return true;
-  }catch(e){say('wxStatus',e.code===1?'定位被拒绝，请检查浏览器和系统定位权限。':'获取失败 · '+e.message,true);return false;}
-  finally{fetching=false;$('locate').disabled=false;}
 }
 // Only retry the browser's explicit busy rejection. Never replay an
 // accepted write on timeout or on an unknown transport error.
@@ -202,8 +173,7 @@ async function exchange(ch,device,msg,timeout=12000,backup=null){
 }
 async function send(k,flags=0){
   if(busy||app.busy())return;
-  const remove=flags===1,background=flags===2;
-  if(background && (!autoTarget||app.target()!==autoTarget||!autoTarget.gatt.connected||!$('hourly').checked))return;
+  const remove=flags===1;
   if(remove&&!confirm(k===2?'清除倒计时并恢复节气提醒？':'删除墨水屏上的「'+title()+'」页？'))return;
   busy=true;
   const bar=$('transfer');
@@ -216,7 +186,6 @@ async function send(k,flags=0){
     const head=new Uint8Array([0x79,tag,k,flags,0,0,0,0,0,0,0,0]);
     const h=new DataView(head.buffer);h.setUint32(4,day,true);h.setUint32(8,app.crc32(payload),true);
     await app.run('cardStatus',async(device,ch,report)=>{
-      if(background&&device!==autoTarget)throw Error('自动同步已停止');
       report('订阅设备通知');
       say('cardVersion','');
       let backup=null;
@@ -260,10 +229,9 @@ async function send(k,flags=0){
         }
       }
       catch(e){throw Error('保存阶段 · '+e.message);}
-      if(k===3)autoTarget=remove?null:device;
       if(remove){publish(k,null);if(k===2){$('eventName').value='';$('eventDate').value='';$('sendPage').disabled=true;ctx.clearRect(0,0,250,128);}}
-      say('cardStatus',remove?(k===2?'已清除倒计时，恢复节气提醒':'设备已删除此页'):background?'天气已自动同步':'已保存至设备，等待屏幕刷新。');
-    },background);
+      say('cardStatus',remove?(k===2?'已清除倒计时，恢复节气提醒':'设备已删除此页'):'已保存至设备，等待屏幕刷新。');
+    },false);
   }catch(e){say('cardStatus',e.message,true);}
   finally{
     bar.hidden=true;busy=false;
@@ -279,11 +247,7 @@ $('picture').onchange=async()=>{
   catch(e){say('cardStatus','图片无法解码，请选择其他文件。',true);}render();
 };
 $('kind').onchange=()=>{say('cardStatus','');render();};
-$('locate').onclick=locate;
 $('sendPage').onclick=()=>send(kind());
 $('clearPage').onclick=()=>send(kind(),1);
-setInterval(async()=>{
-  if(!busy&&!app.busy()&&$('hourly').checked&&autoTarget?.gatt.connected&&app.target()===autoTarget&&await locate())await send(3,2);
-},3600000);
 render();
 })();
