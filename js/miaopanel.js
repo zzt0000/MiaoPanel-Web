@@ -50,8 +50,6 @@
     $('linkState').textContent = linked ? '蓝牙已连接 · ' + (device.name || '墨水屏') : '蓝牙未连接';
     $('unlink').hidden = !linked || !!ota;
     $('unlink').disabled = choosing || !!operation;
-    $('diag').disabled = unavailable || choosing || !!operation;
-    $('readFlash').disabled = unavailable || choosing || !!operation;
     $('syncTime').disabled = unavailable || choosing || !!operation;
     $('otaConnect').disabled = unavailable || choosing || !!operation;
     $('otaStart').disabled = !ota || !firmware || choosing || !!operation;
@@ -342,93 +340,6 @@
     }
   }
 
-  function queryId(target, channel, listeners, cmd = 0xf3) {
-    let timer, onData, onLoss, received = false;
-    const response = new Promise((resolve, reject) => {
-      onData = event => {
-        const data = event.target.value;
-        if (cmd === 0x78) {
-          if (data.byteLength === 18 && data.getUint8(0) === cmd)
-            resolve(Array.from(new Uint8Array(data.buffer,data.byteOffset,18)));
-          return;
-        }
-        if (data.byteLength === 3 && data.getUint16(0) === 0x5258 && data.getUint8(2) === 0xf3) received = true;
-        const line = new TextDecoder().decode(data).trim();
-        if (line === 'FLASH: EPD busy') resolve('屏幕忙');
-        if (/^JID [0-9a-f]{2} [0-9a-f]{2} [0-9a-f]{2}$/i.test(line))
-          resolve(line.slice(4).toUpperCase());
-      };
-      onLoss = () => reject(new DOMException('蓝牙已断开', 'NetworkError'));
-      for (const ch of listeners) ch.addEventListener('characteristicvaluechanged', onData);
-      target.addEventListener('gattserverdisconnected', onLoss);
-      timer = setTimeout(() => resolve(received ? '已收指令但无 ID' : '应答超时'), 3500);
-    });
-    return Promise.all([response, channel.writeValueWithResponse(Uint8Array.of(cmd))])
-      .then(([id]) => id).finally(() => {
-        clearTimeout(timer);
-        for (const ch of listeners) ch.removeEventListener('characteristicvaluechanged', onData);
-        target.removeEventListener('gattserverdisconnected', onLoss);
-      });
-  }
-
-  async function readFlash(internal = false) {
-    await runDeviceAction(internal ? 'diagStatus' : 'flashStatus', async (target, channel, report) => {
-      const listeners = [];
-      try {
-        report('开启蓝牙通知');
-        for (const get of [async () => channel, async () => ota ||
-            (await target.gatt.getPrimaryService(otaService)).getCharacteristic(otaWrite)]) {
-          try {
-            const ch = await get();
-            if (ch !== ota) await ch.startNotifications();
-            listeners.push(ch);
-          } catch (err) {
-            if (!target.gatt.connected || (!listeners.length && err.name === 'SecurityError')) throw err;
-          }
-        }
-        if (!listeners.length) throw new DOMException('两个通知通道都不可用', 'NetworkError');
-        if (internal) {
-          report('读取内部 Flash 和屏幕状态');
-          const d = await queryId(target, channel, listeners, 0x78);
-          if (!Array.isArray(d)) return status('diagStatus','诊断无应答，请确认已刷入 v1.2.2 并重试。',true);
-          const ids = [1,4,7].map(i=>d.slice(i,i+3).map(v=>v.toString(16).padStart(2,'0')).join(' ').toUpperCase());
-          const valid = new Set(ids).size===1 && d[1]!==0 && d[1]!==255 && d[3]>=16 && d[3]<=25;
-          const capacity = valid ? '按容量码推测 ' + 2**(d[3]-10) + ' KiB' : '容量未知';
-          const state = d[15]&2 ? '刷新中' : d[11] ? 'BUSY 超时' : d[12] ? '底图就绪' : '底图未就绪';
-          status('diagStatus', '内部 ID × 3 · '+ids.join(' / ')+' · '+capacity+
-            '。局刷'+(d[15]&1?'开启':'关闭')+' · 最近指令'+(['未知','全刷','局刷'][d[10]]||'未知')+
-            ' · '+state+' · '+d[13]+'/'+d[14]+' · '+(d[16]+256*d[17])+' ms', !valid || !!d[11]);
-          return;
-        }
-        const results = [];
-        for (let n = 1; n <= 3; n++) {
-          report('读取外置 Flash（' + n + '/3）' + (results.length ? ' · ' + results.join(' / ') : ''));
-          if (n > 1) await delay(1200);
-          if (!target.gatt.connected) throw new DOMException('设备已断开', 'NetworkError');
-          results.push(await queryId(target, channel, listeners));
-        }
-        const samples = results.filter(id => /^[0-9A-F]{2} /.test(id));
-        const id = samples[0];
-        const stable = samples.length >= 2 && new Set(samples).size === 1 && !/^(00|FF) /.test(id);
-        const summary = stable ? flashCapacity(id) :
-          results.every(v => v === '00 00 00') ? '蓝牙已应答，芯片 ID 连续全零，本机容量未验证' :
-          results.every(v => v === '屏幕忙') ? '请等屏幕刷新完成后重试' : '未取得一致的有效 ID，本机容量未验证';
-        status('flashStatus', (target.name || '墨水屏') + ' · ' + results.join(' / ') + ' · ' + summary, !stable);
-      } finally {
-        for (const ch of listeners)
-          if (ch !== ota && target.gatt.connected) await ch.stopNotifications().catch(() => {});
-      }
-    });
-  }
-
-  function flashCapacity(id) {
-    const code = parseInt(id.slice(-2), 16);
-    if (!/^(EF 40|C8 40|C2 20|85 60|0B 40|68 40) /.test(id) || code < 16 || code > 25)
-      return '容量待查，请保留此 ID';
-    const bytes = 2 ** code;
-    return '按常见容量码估算约 ' + (bytes >= 1048576 ? bytes / 1048576 + ' MiB' : bytes / 1024 + ' KiB');
-  }
-
   async function syncTime() {
     await runDeviceAction('clockStatus', async (target, channel, report) => {
       report('发送校时指令');
@@ -552,8 +463,6 @@
     }
   });
   $('unlink').addEventListener('click',()=>device?.gatt.disconnect());
-  $('diag').addEventListener('click',()=>readFlash(true));
-  $('readFlash').addEventListener('click',()=>readFlash(false));
   $('syncTime').addEventListener('click', syncTime);
   $('otaConnect').addEventListener('click', connectOta);
   $('otaStart').addEventListener('click', upgrade);
