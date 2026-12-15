@@ -7,7 +7,7 @@
   const timeService = '00001f10-0000-1000-8000-00805f9b34fb';
   const timeWrite = '00001f1f-0000-1000-8000-00805f9b34fb';
   const command = { begin: 0x60, data: 0x61, end: 0x62, apply: 0x63, status: 0x64, abort: 0x65 };
-  const errors = ['成功', '格式或参数错误', '设备状态不符', '分块校验失败', 'Flash 回读校验失败', '整包校验失败', '固件超过 OTA 上限，需要串口升级','请在设备时钟页短按确定，再开始升级'];
+  const errors = ['成功', '格式或参数错误', '设备状态不符', '分块校验失败', 'Flash 回读校验失败', '整包校验失败', '固件超过 OTA 上限，需要串口升级','请进入设置 → 固件升级，按确定授权。v2.2.x 请在时钟页短按确定'];
   const bundledVersion = document.documentElement.dataset.firmwareVersion;
   const asset = 'MiaoPanel-clock-calendar-v' + bundledVersion + '.bin';
   const maxBytes = 456 * 1024;
@@ -425,7 +425,7 @@
   window.addEventListener('message', event => {
     if (event.source !== preview.contentWindow || event.origin !== location.origin) return;
     const label = event.data?.previewLabel;
-    if (['时钟', '日历', '夜间日历', '日历 · 日期选择', '设置'].includes(label)) $('previewLabel').textContent = label;
+    if (['主菜单','图片','文字','天气','固件升级','时钟', '日历', '夜间日历', '日历 · 日期选择', '设置'].includes(label)) $('previewLabel').textContent = label;
     if (typeof event.data?.previewHint === 'string') $('previewHint').textContent = event.data.previewHint;
   });
 

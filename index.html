@@ -1,19 +1,19 @@
 <!doctype html>
-<html lang="zh-CN" data-firmware-version="2.2.1">
+<html lang="zh-CN" data-firmware-version="2.3.0">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MiaoPanel · 设备工作台</title>
-  <link rel="stylesheet" href="css/miaopanel.css?v=2.2.1">
-  <script src="js/miaopanel.js?v=2.2.1" defer></script>
-  <script src="js/uart-flasher.js?v=2.2.1-r1" defer></script>
-  <script src="js/ink.js?v=2.2.1" defer></script>
-  <script src="js/studio.js?v=2.2.1-r3" defer></script>
+  <link rel="stylesheet" href="css/miaopanel.css?v=2.3.0">
+  <script src="js/miaopanel.js?v=2.3.0" defer></script>
+  <script src="js/uart-flasher.js?v=2.3.0-r1" defer></script>
+  <script src="js/ink.js?v=2.3.0" defer></script>
+  <script src="js/studio.js?v=2.3.0-r3" defer></script>
 </head>
 <body>
   <main>
     <header class="masthead">
-      <div><h1>MiaoPanel</h1><p>Paperang E1 设备工作台 · v2.2.1</p></div>
+      <div><h1>MiaoPanel</h1><p>Paperang E1 设备工作台 · v2.3.0</p></div>
       <div class="origin" id="originStatus"></div>
     </header>
     <div class="actions"><span id="linkState" role="status"></span><button class="quiet" id="unlink" hidden>断开蓝牙</button></div>
@@ -27,30 +27,30 @@
 
     <section class="card screen" id="screen" aria-label="墨水屏预览">
       <div class="screen-top">
-        <span id="previewLabel">时钟</span>
+        <span id="previewLabel">主菜单</span>
         <button class="quiet" id="syncTime">蓝牙校时</button>
       </div>
-      <div class="bezel"><iframe id="preview" title="250 × 128 墨水屏预览" src="preview.html?embed=1&amp;v=2.2.1#p0"></iframe></div>
+      <div class="bezel"><iframe id="preview" title="250 × 128 墨水屏预览" src="preview.html?embed=1&amp;v=2.3.0#p0"></iframe></div>
       <div class="month-controls" aria-label="模拟实体按键">
         <button class="quiet" id="previewA" aria-label="A，长按返回">A</button>
         <button class="quiet" id="previewConfirm" aria-label="确定，长按进入设置">确定</button>
         <button class="quiet" id="previewB" aria-label="B，长按全刷">B</button>
       </div>
       <button class="quiet" id="chargePreview" aria-pressed="false">模拟充电</button>
-      <p id="previewHint" class="status">A / B 切换页面，长按确定打开设置。</p>
+      <p id="previewHint" class="status">A / B 选择，确定进入，长按 A 返回。</p>
       <p id="clockStatus" class="status" role="status"></p>
     </section>
 
     <section class="card" id="deviceInfo" aria-labelledby="infoTitle">
       <h2 id="infoTitle">设备信息</h2>
       <p>内部 Flash 512 KiB · 程序与 OTA 共 456 KiB · 自定义页面 16 KiB · 系统预留 40 KiB</p>
-      <p>固件 113,528 字节 · 余量 353,416 字节</p>
+      <p>固件 115,268 字节 · 余量 351,676 字节</p>
       <p>首次从 v2.0 / v2.1 升级请使用串口。v2.2 起支持蓝牙 OTA。</p>
       <p>选日期时短按确定回到今天，长按 A 退出。长按确定进入设置，按两次 A 查看今年天数。</p>
     </section>
 
     <section class="card" id="studio" hidden>
-      <div class="screen-top"><h2>我的屏幕</h2><select id="kind" aria-label="内容类型"><option>图片</option><option>文字</option><option>纪念日</option><option>当地天气</option></select></div>
+      <div class="screen-top"><h2>我的屏幕</h2><select id="kind" aria-label="内容类型"><option>图片</option><option>文字</option><option>倒计时</option><option>当地天气</option></select></div>
       <div class="bezel"><canvas id="paper" width="250" height="128" aria-label="墨水屏黑白预览"></canvas></div>
       <fieldset id="editor">
         <div data-editor="0">
@@ -63,9 +63,9 @@
           <div class="actions"><label>字号 <input type="range" id="textSize" min="12" max="48" step="12" value="24"></label><label><input id="align" type="checkbox"> 靠左</label><label><input id="invert" type="checkbox"> 黑底白字</label></div>
         </div>
         <div data-editor="2" hidden>
-          <label>纪念日名称 <input id="eventName" maxlength="20" placeholder="例如，毕业旅行"></label>
+          <label>倒计时名称 <input id="eventName" maxlength="6" placeholder="例如，旅行"></label>
           <label>目标日期 <input id="eventDate" type="date" min="1970-01-01" max="2099-12-31"></label>
-          <p>发送时同步设备时间。过了目标日，自动改为累计天数。重启后请重新校时。</p>
+          <p>名称最多 3 个汉字或 36 像素。发送会同步时间，并替换时钟和日历的节气提醒。清除或过期后恢复节气。</p>
         </div>
         <div data-editor="3" hidden>
           <button class="quiet" id="locate">定位并获取天气</button>
@@ -79,20 +79,20 @@
       <progress hidden id="transfer" max="4000"></progress>
       <p id="cardVersion" class="status"></p>
       <p id="cardStatus" role="status" class="status"></p>
-      <p>需 v2.2.1 固件。每类内容保留一页，再次发送会替换同类内容。用设备 A / B 键翻页。</p>
+      <p>需 v2.3.0 固件。每类内容保留一页，再次发送会替换同类内容。长按 A 返回主菜单。倒计时显示在时钟和日历内。</p>
     </section>
     <section class="card" id="firmwarePicker" aria-label="固件文件" hidden>
       <label for="firmware">固件文件</label>
       <div class="actions file-actions">
         <input type="file" accept=".bin,application/octet-stream" id="firmware">
-        <button class="quiet" id="useBundled">使用 v2.2.1 固件</button>
+        <button class="quiet" id="useBundled">使用 v2.3.0 固件</button>
       </div>
       <p id="firmwareStatus" class="status" role="status">请选择 MiaoPanel 的 TC32 原始固件（最大 456 KiB）。</p>
     </section>
 
     <section class="card" id="ota" aria-labelledby="otaTitle" hidden>
       <h2 id="otaTitle">蓝牙 OTA</h2>
-      <p>v2.0 / v2.1 必须先串口升级。v2.2 起请连接 OTA 后，在设备时钟页短按确定，120 秒内开始升级。蓝牙上限 228 KiB，全程保持供电。</p>
+      <p>v2.0 / v2.1 必须先串口升级。当前设备为 v2.2.x 时，先连接 OTA，再在时钟页短按确定。v2.3 起进入设置 → 固件升级，120 秒内在网页开始升级。蓝牙上限 228 KiB，全程保持供电。</p>
       <div class="actions">
         <button class="quiet" id="otaConnect">选择蓝牙设备</button>
         <button class="primary" id="otaStart" disabled>开始蓝牙升级</button>

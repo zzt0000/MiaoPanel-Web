@@ -74,13 +74,20 @@ function compose(k,preview){
     const d=$('eventDate'),name=$('eventName').value.trim();
     if(!name||!d.value||!d.validity.valid)throw Error('填写名称和日期');
     day=d.valueAsNumber/86400000;
-    text(c,name,17,24);c.fillRect(8,33,234,1);
-    text(c,d.value.replaceAll('-',' / '),117,12);
-    if(preview){
-      const delta=day-epoch(new Date());
-      number(c,delta<0?-delta:delta,125,42,Math.abs(delta)>9999?32:38,44,'天');
-      text(c,delta>0?'距今':delta<0?'已过':'今天',99,12);
+    if(metrics.measure(name)>36)throw Error('名称最多 3 个汉字');
+    const delta=day-epoch(new Date());
+    if(delta<0)throw Error('请选择今天或未来日期');
+    const ink=panelInk(c);
+    if(!preview){
+      ink.centered(name,18,0);
+      const bits=mono(c,false);
+      bits.set([67,68,50,51],40);
+      return {bits,day};
     }
+    text(c,name,20,24);
+    if(delta)number(c,delta,125,42,delta>9999?32:38,44,'天');
+    else text(c,'今天',64,24);
+    text(c,'时钟和日历 · '+d.value,108);
   }else{
     if(!weather)throw Error('定位获取当地天气');
     const {current:a,daily:d}=weather;
@@ -95,9 +102,18 @@ function compose(k,preview){
   }
   return {bits:mono(c,k===0&&$('dither').checked,k===0?+$('brightness').value:0),day};
 }
+const drafts=[];
+function publish(slot,data){
+  drafts[slot]=data;
+  $('preview').contentWindow.postMessage({slot,data},location.origin==='null'?'*':location.origin);
+}
+$('preview').addEventListener('load',()=>drafts.forEach((data,i)=>publish(i,data)));
 function render(){
   document.querySelectorAll('[data-editor]').forEach((d,i)=>d.hidden=i!==kind());
-  try{compose(kind(),true);$('sendPage').disabled=busy;}
+  $('clearPage').textContent=kind()===2?'清除倒计时':'删除设备上的此页';
+  try{const card=compose(kind(),true);
+    const data=kind()===2?{name:$('eventName').value.trim(),day:card.day}:ctx.getImageData(0,0,250,128);
+    publish(kind(),data);$('sendPage').disabled=busy;}
   catch(e){ctx.fillStyle='black';text(ctx,e.message,64,16);$('sendPage').disabled=true;}
 }
 function condition(c){
@@ -159,6 +175,10 @@ async function exchange(ch,device,msg,timeout=12000,backup=null){
     if(![4,7].includes(d.byteLength)||d.getUint8(0)!==(msg[0]===0x7c?0x7b:msg[0])||d.getUint8(1)!==msg[1])return;
     const version=d.byteLength===7?'v'+[4,5,6].map(i=>d.getUint8(i)).join('.'):'旧版协议（未上报版本）';
     say('cardVersion','设备固件 · '+version+' · 应答通道 '+(ev.target===ch?'1F1F':'331F'));
+    if(msg[0]===121 && msg[2]===2 && msg[3]!==1 &&
+       (d.byteLength!==7 || d.getUint8(4)*256+d.getUint8(5)<515)){
+      complete('倒计时需要先升级至 v2.3.0 或更高版本');return;
+    }
     complete(['','设备忙','参数错误','数据不完整','CRC 错误','存储回读失败'][d.getUint8(2)]??'设备拒绝');
   };
   for(const link of listeners)link.addEventListener('characteristicvaluechanged',read);
@@ -184,7 +204,7 @@ async function send(k,flags=0){
   if(busy||app.busy())return;
   const remove=flags===1,background=flags===2;
   if(background && (!autoTarget||app.target()!==autoTarget||!autoTarget.gatt.connected||!$('hourly').checked))return;
-  if(remove&&!confirm('删除墨水屏上的「'+title()+'」页？'))return;
+  if(remove&&!confirm(k===2?'清除倒计时并恢复节气提醒？':'删除墨水屏上的「'+title()+'」页？'))return;
   busy=true;
   const bar=$('transfer');
   for(const id of ['editor','kind','clearPage','sendPage'])$(id).disabled=true;
@@ -220,7 +240,7 @@ async function send(k,flags=0){
         }
       }
       if(k===2&&!remove){
-        report('同步纪念日时间');
+        report('同步倒计时时间');
         await gatt(device,()=>app.sync(ch));
       }
       bar.hidden=remove;bar.value=0;
@@ -241,7 +261,8 @@ async function send(k,flags=0){
       }
       catch(e){throw Error('保存阶段 · '+e.message);}
       if(k===3)autoTarget=remove?null:device;
-      say('cardStatus',remove?'设备已删除此页':background?'天气已自动同步':'已保存至设备，等待屏幕刷新。');
+      if(remove){publish(k,null);if(k===2){$('eventName').value='';$('eventDate').value='';$('sendPage').disabled=true;ctx.clearRect(0,0,250,128);}}
+      say('cardStatus',remove?(k===2?'已清除倒计时，恢复节气提醒':'设备已删除此页'):background?'天气已自动同步':'已保存至设备，等待屏幕刷新。');
     },background);
   }catch(e){say('cardStatus',e.message,true);}
   finally{
