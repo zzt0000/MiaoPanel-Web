@@ -223,7 +223,7 @@
   window.addEventListener('message', event => {
     if (event.source !== preview.contentWindow || event.origin !== location.origin) return;
     const label = event.data?.previewLabel;
-    if (['时钟', '日历', '日历 · 日期选择', '设置'].includes(label)) $('previewLabel').textContent = label;
+    if (['时钟', '日历', '夜间日历', '日历 · 日期选择', '设置'].includes(label)) $('previewLabel').textContent = label;
     if (typeof event.data?.previewHint === 'string') $('previewHint').textContent = event.data.previewHint;
   });
 

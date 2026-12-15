@@ -94,10 +94,13 @@ const settings = [
   { label: '电池电压', value: () => '4120毫伏 ' + sample.battery + '%' },
   { label: '蓝牙连接', value: () => connected ? '已连接' : '未连接' },
   { label: '充电状态', value: () => charging ? '充电中' : '未充电' },
-  { label: '固件大小', value: () => '109768字节' },
-  { label: '固件余量', value: () => '373560字节' },
-  { label: '刷新状态', value: () => (sample.partial ? '局刷 1/' : '全刷 0/') + fullOptions[sample.full] },
-  { label: '关于', value: () => 'v2.0.0' }
+  { label: '固件大小', value: () => '109720字节' },
+  { label: '固件余量', value: () => '373608字节' },
+  { label: '今年天数', value: date => {
+    const y=date.getFullYear(), start=Date.UTC(y,0,1);
+    return (1+(Date.UTC(y,date.getMonth(),date.getDate())-start)/86400000)+' / '+(Date.UTC(y+1,0,1)-start)/86400000;
+  } },
+  { label: '关于', value: () => 'v2.1.0' }
 ];
 
 const pad = number => String(number).padStart(2, '0');
@@ -201,6 +204,9 @@ function lunarDate(date) {
   return { date: month + shortDay, ganzhi };
 }
 function nextTerm(date) {
+  const md=lunarDate(date).date;
+  if(md==='正月初一')return '春节快乐';
+  if(md==='八月十五')return '中秋快乐';
   const year = date.getFullYear();
   const dayNumber = Date.UTC(year, date.getMonth(), date.getDate());
   for (const y of [year, year + 1]) {
@@ -292,6 +298,7 @@ function drawClock(date) {
 }
 
 function drawCalendar(date) {
+  const now=today();
   status(date);
   const year = date.getFullYear(), month = date.getMonth(), current = date.getDate();
   const first = (new Date(year, month, 1).getDay() + (sample.monday ? 6 : 0)) % 7;
@@ -313,6 +320,8 @@ function drawCalendar(date) {
     const digitTop = top + half(rowHeight - digitHeight);
     const active = day === current;
     if (active) rect(x, top, 20, rowHeight - 1);
+    else if (calendarDate && year===now.getFullYear() && month===now.getMonth() && day===now.getDate())
+      rect(x+5,top+rowHeight-1,10,1);
     drawNumber(x + 10, digitTop, day, !active);
   }
   const monthDigitWidth = 27;
@@ -346,10 +355,12 @@ function drawSettings(date) {
     const item = settings[index];
     const y = 34 + row * 19;
     const active = selected === index;
-    if (active) rect(8, y, 234, 18);
-    text(item.label, 13, y + 3, !active);
+    if (active) {
+      rect(8,y,234,1);rect(8,y+17,234,1);rect(8,y,3,18);rect(241,y,1,18);
+    }
+    text(item.label, 13, y + 3, true);
     const value = item.value(date);
-    text(value, 237 - measure(value), y + 3, !active);
+    text(value, 237 - measure(value), y + 3, true);
   }
   text(selected < 8 ? '确定更改' : '仅查看', 8, 114);
   text('长按A返回', 242 - measure('长按A返回'), 114);
@@ -377,7 +388,7 @@ function render() {
   document.getElementById('page').textContent = title;
   canvas.setAttribute('aria-label', title);
   canvas.dataset.date = (calendarDate || date).toLocaleDateString('sv-SE');
-  const hint = nightActive ? '任意键返回时钟，早上 7 点自动恢复。'
+  const hint = nightActive ? '短按确定选择日期，A 或 B 返回时钟。'
     : page === 'settings' ? [
       '广播关闭后无法搜索设备，已有连接可继续使用。',
       '空闲后退出设置和日期选择。主控浅睡时，时钟仍按分钟更新。',
@@ -393,10 +404,10 @@ function render() {
       '这里模拟充电状态，实机读取充电检测引脚。',
       '当前发布包的大小，包含固件校验尾部。',
       '472 KiB 固件区上限减去固件大小，并非可存图片的空间。',
-      '示例。实机显示进入设置前的刷新指令、计数与全刷间隔。',
+      '今天是今年的第几天，右侧为全年天数。',
       '固件版本。长按 A 返回原页面。'
     ][selected]
-    : calendarDate ? '日期选择中。A 前一天，B 后一天，长按 A 退出。'
+    : calendarDate ? '日期选择中。A 前一天，B 后一天，短按确定回今天，长按 A 退出。'
     : page === 'calendar' ? '短按确定选择日期，长按确定打开设置。'
     : 'A / B 切换页面，长按确定打开设置。';
   document.getElementById('hint').textContent = hint;
@@ -408,7 +419,10 @@ function render() {
 function press(key) {
   if (!key) return;
   lastInput = performance.now();
-  if (nightActive) { render(); return; }
+  if (nightActive) {
+    if (key==='confirm'||key==='settings') {page='calendar';nightActive=false;}
+    else {render();return;}
+  }
   if (key === 'back') {
     if (page === 'settings') page = returnPage;
     calendarDate = null;
@@ -421,7 +435,7 @@ function press(key) {
     }
   } else if (key === 'confirm') {
     if (page === 'settings') settings[selected].change?.();
-    else if (page === 'calendar' && !calendarDate) calendarDate = today();
+    else if (page === 'calendar') calendarDate = today();
   } else if (key === 'left' || key === 'right') {
     const delta = key === 'left' ? -1 : 1;
     if (page === 'settings') selected = (selected + delta + settings.length) % settings.length;

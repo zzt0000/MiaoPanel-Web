@@ -1,17 +1,17 @@
 <!doctype html>
-<html lang="zh-CN" data-firmware-version="2.0.0">
+<html lang="zh-CN" data-firmware-version="2.1.0">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MiaoPanel · 设备工作台</title>
-  <link rel="stylesheet" href="css/miaopanel.css?v=2.0.0">
-  <script src="js/miaopanel.js?v=2.0.0" defer></script>
-  <script src="js/uart-flasher.js?v=2.0.0-r1" defer></script>
+  <link rel="stylesheet" href="css/miaopanel.css?v=2.1.0">
+  <script src="js/miaopanel.js?v=2.1.0" defer></script>
+  <script src="js/uart-flasher.js?v=2.1.0-r1" defer></script>
 </head>
 <body>
   <main>
     <header class="masthead">
-      <div><h1>MiaoPanel</h1><p>Paperang E1 设备工作台 · v2.0.0</p></div>
+      <div><h1>MiaoPanel</h1><p>Paperang E1 设备工作台 · v2.1.0</p></div>
       <div class="origin" id="originStatus"></div>
     </header>
     <div class="actions"><span id="linkState" role="status"></span><button class="quiet" id="unlink" hidden>断开蓝牙</button></div>
@@ -26,7 +26,7 @@
         <span id="previewLabel">时钟</span>
         <button class="quiet" id="syncTime">蓝牙校时</button>
       </div>
-      <div class="bezel"><iframe id="preview" title="250 × 128 墨水屏预览" src="preview.html?embed=1&amp;v=2.0.0#p0"></iframe></div>
+      <div class="bezel"><iframe id="preview" title="250 × 128 墨水屏预览" src="preview.html?embed=1&amp;v=2.1.0#p0"></iframe></div>
       <div class="month-controls" aria-label="模拟实体按键">
         <button class="quiet" id="previewA" aria-label="A，长按返回">A</button>
         <button class="quiet" id="previewConfirm" aria-label="确定，长按进入设置">确定</button>
@@ -40,16 +40,16 @@
     <section class="card" id="deviceInfo" aria-labelledby="infoTitle">
       <h2 id="infoTitle">设备信息</h2>
       <p>内部 Flash 512 KiB · 固件区 472 KiB · 系统预留 40 KiB</p>
-      <p>固件 109,768 字节 · 余量 373,560 字节</p>
+      <p>固件 109,720 字节 · 余量 373,608 字节</p>
       <p>v2.0 使用串口升级。蓝牙校时后保持连接，离开前可手动断开。</p>
-      <p>实机长按确定进入设置，短按 A 两次查看进入设置前的刷新指令和计数。预览为示例。</p>
+      <p>选日期时短按确定回到今天，长按 A 退出。长按确定进入设置，按两次 A 查看今年天数。</p>
     </section>
 
     <section class="card" id="firmwarePicker" aria-label="固件文件" hidden>
       <label for="firmware">固件文件</label>
       <div class="actions file-actions">
         <input type="file" accept=".bin,application/octet-stream" id="firmware">
-        <button class="quiet" id="useBundled">使用 v2.0.0 固件</button>
+        <button class="quiet" id="useBundled">使用 v2.1.0 固件</button>
       </div>
       <p id="firmwareStatus" class="status" role="status">请选择 MiaoPanel 的 TC32 原始固件（最大 472 KiB）。</p>
     </section>
