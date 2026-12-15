@@ -19,7 +19,7 @@ h2 { font-size: 1.25rem; margin-bottom: .45rem; }
 .masthead { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 2rem; }
 .masthead p { color: var(--muted); margin-top: .55rem; }
 .origin { color: var(--muted); font: .8rem ui-monospace, Consolas, monospace; text-align: right; }
-.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: .25rem; border-bottom: 1px solid var(--line); margin-bottom: 1rem; }
+.tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: .25rem; border-bottom: 1px solid var(--line); margin-bottom: 1rem; }
 button, input, select { font: inherit; color: inherit; }
 button, input[type="button"] { cursor: pointer; }
 button:disabled, input:disabled { cursor: default; opacity: .48; }

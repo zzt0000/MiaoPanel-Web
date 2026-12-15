@@ -3,7 +3,7 @@
 const dashboard = !!document.querySelector("[data-panel-serial]");
 var firmwareArray = null;
 var uartOperationActive = false;
-const SERIAL_MAX_FIRMWARE_SIZE = 0x39000;
+const SERIAL_MAX_FIRMWARE_SIZE = 0x76000;
 var $ = function(id) {
 	return document.getElementById(id);
 }
@@ -50,7 +50,7 @@ function hex(number, length) {
 
 function firmwareSizeFromHeader(buffer) {
 	if (buffer.byteLength < 0x1c) return 0;
-	return new DataView(buffer).getUint32(0x18, true);
+	return new DataView(buffer).getUint32(0x18, true) + 4;
 }
 
 function validateFirmwareImage(buffer) {
@@ -73,7 +73,7 @@ function validateFirmwareImage(buffer) {
 		return '固件头部长度与文件大小不一致，请使用官方生成的 .bin 文件。';
 	}
 	if (size > SERIAL_MAX_FIRMWARE_SIZE) {
-		return '固件超过串口刷写上限 228 KiB，会覆盖 SDK 数据或用户设置区。';
+		return '固件超过串口刷写上限 472 KiB，会覆盖 SDK 数据或用户设置区。';
 	}
 	return '';
 }

@@ -94,10 +94,10 @@ const settings = [
   { label: '电池电压', value: () => '4120毫伏 ' + sample.battery + '%' },
   { label: '蓝牙连接', value: () => connected ? '已连接' : '未连接' },
   { label: '充电状态', value: () => charging ? '充电中' : '未充电' },
-  { label: '固件大小', value: () => '127044字节' },
-  { label: '升级余量', value: () => '4028字节' },
-  { label: '外置参考', value: () => '8 MiB' },
-  { label: '关于', value: () => 'v1.2.1' }
+  { label: '固件大小', value: () => '109768字节' },
+  { label: '固件余量', value: () => '373560字节' },
+  { label: '刷新状态', value: () => (sample.partial ? '局刷 1/' : '全刷 0/') + fullOptions[sample.full] },
+  { label: '关于', value: () => 'v2.0.0' }
 ];
 
 const pad = number => String(number).padStart(2, '0');
@@ -392,8 +392,8 @@ function render() {
       '连接状态与蓝牙广播开关分别显示。',
       '这里模拟充电状态，实机读取充电检测引脚。',
       '当前发布包的大小，包含固件校验尾部。',
-      '128 KiB 升级上限减去固件大小，并非可存图片的空间。',
-      '原版外置 Flash 布局为 8 MiB，本机容量与可用空间尚未验证。',
+      '472 KiB 固件区上限减去固件大小，并非可存图片的空间。',
+      '示例。实机显示进入设置前的刷新指令、计数与全刷间隔。',
       '固件版本。长按 A 返回原页面。'
     ][selected]
     : calendarDate ? '日期选择中。A 前一天，B 后一天，长按 A 退出。'
