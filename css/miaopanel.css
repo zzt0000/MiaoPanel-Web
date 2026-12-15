@@ -19,7 +19,7 @@ h2 { font-size: 1.25rem; margin-bottom: .45rem; }
 .masthead { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 2rem; }
 .masthead p { color: var(--muted); margin-top: .55rem; }
 .origin { color: var(--muted); font: .8rem ui-monospace, Consolas, monospace; text-align: right; }
-.tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: .25rem; border-bottom: 1px solid var(--line); margin-bottom: 1rem; }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: .25rem; border-bottom: 1px solid var(--line); margin-bottom: 1rem; }
 button, input, select { font: inherit; color: inherit; }
 button, input[type="button"] { cursor: pointer; }
 button:disabled, input:disabled { cursor: default; opacity: .48; }
@@ -48,3 +48,13 @@ details p { margin-top: .6rem; }
 .help { padding: .3rem .2rem; }
 .help code { overflow-wrap: anywhere; }
 @media (max-width: 450px) { main { margin-top: 1.8rem; } .masthead { align-items: flex-start; flex-direction: column; } }
+
+#paper { display:block; width:100%; image-rendering:pixelated; }
+#studio fieldset {padding:1rem 0;border:0;margin:0;min-width:0}
+#studio input,#studio textarea {max-width:100%;font:inherit;vertical-align:middle}
+#studio textarea,#studio input:not([type]) ,#studio input[type=date] {border-radius:7px;background:white;border:1px solid var(--line);padding:.55rem;width:100%}
+#studio label {display:block;margin:.45rem 0}
+#studio p {font-size:.91rem; margin-top:.6rem}
+#studio a {color:var(--green)}
+#studio progress {width:100%}
+@media(max-width:440px){.tabs button{font-size:.81rem}}

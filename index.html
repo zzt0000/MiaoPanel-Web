@@ -1,23 +1,26 @@
 <!doctype html>
-<html lang="zh-CN" data-firmware-version="2.1.0">
+<html lang="zh-CN" data-firmware-version="2.2.0">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MiaoPanel · 设备工作台</title>
-  <link rel="stylesheet" href="css/miaopanel.css?v=2.1.0">
-  <script src="js/miaopanel.js?v=2.1.0" defer></script>
-  <script src="js/uart-flasher.js?v=2.1.0-r1" defer></script>
+  <link rel="stylesheet" href="css/miaopanel.css?v=2.2.0">
+  <script src="js/miaopanel.js?v=2.2.0" defer></script>
+  <script src="js/uart-flasher.js?v=2.2.0-r1" defer></script>
+  <script src="js/studio.js?v=2.2.0" defer></script>
 </head>
 <body>
   <main>
     <header class="masthead">
-      <div><h1>MiaoPanel</h1><p>Paperang E1 设备工作台 · v2.1.0</p></div>
+      <div><h1>MiaoPanel</h1><p>Paperang E1 设备工作台 · v2.2.0</p></div>
       <div class="origin" id="originStatus"></div>
     </header>
     <div class="actions"><span id="linkState" role="status"></span><button class="quiet" id="unlink" hidden>断开蓝牙</button></div>
 
     <nav class="tabs" aria-label="工作台页面">
       <button data-view="clock" aria-controls="screen" aria-pressed="true">预览</button>
+      <button data-view="studio" aria-controls="studio" aria-pressed="false">自定义</button>
+      <button data-view="ota" aria-controls="ota" aria-pressed="false">蓝牙 OTA</button>
       <button data-view="serial" aria-controls="serial" aria-pressed="false">串口升级</button>
     </nav>
 
@@ -26,7 +29,7 @@
         <span id="previewLabel">时钟</span>
         <button class="quiet" id="syncTime">蓝牙校时</button>
       </div>
-      <div class="bezel"><iframe id="preview" title="250 × 128 墨水屏预览" src="preview.html?embed=1&amp;v=2.1.0#p0"></iframe></div>
+      <div class="bezel"><iframe id="preview" title="250 × 128 墨水屏预览" src="preview.html?embed=1&amp;v=2.2.0#p0"></iframe></div>
       <div class="month-controls" aria-label="模拟实体按键">
         <button class="quiet" id="previewA" aria-label="A，长按返回">A</button>
         <button class="quiet" id="previewConfirm" aria-label="确定，长按进入设置">确定</button>
@@ -39,24 +42,66 @@
 
     <section class="card" id="deviceInfo" aria-labelledby="infoTitle">
       <h2 id="infoTitle">设备信息</h2>
-      <p>内部 Flash 512 KiB · 固件区 472 KiB · 系统预留 40 KiB</p>
-      <p>固件 109,720 字节 · 余量 373,608 字节</p>
-      <p>v2.0 使用串口升级。蓝牙校时后保持连接，离开前可手动断开。</p>
+      <p>内部 Flash 512 KiB · 程序与 OTA 共 456 KiB · 自定义页面 16 KiB · 系统预留 40 KiB</p>
+      <p>固件 113,048 字节 · 余量 353,896 字节</p>
+      <p>首次从 v2.0 / v2.1 升级请使用串口。v2.2 起支持蓝牙 OTA。</p>
       <p>选日期时短按确定回到今天，长按 A 退出。长按确定进入设置，按两次 A 查看今年天数。</p>
     </section>
 
+    <section class="card" id="studio" hidden>
+      <div class="screen-top"><h2>我的屏幕</h2><select id="kind" aria-label="内容类型"><option>图片</option><option>文字</option><option>纪念日</option><option>当地天气</option></select></div>
+      <div class="bezel"><canvas id="paper" width="250" height="128" aria-label="墨水屏黑白预览"></canvas></div>
+      <fieldset id="editor">
+        <div data-editor="0">
+          <input id="picture" aria-label="本地图片" type="file" accept="image/png,image/jpeg,image/webp">
+          <div class="actions"><select id="crop" aria-label="图片适配"><option>居中裁切</option><option>完整显示</option></select><label>亮度 <input type="range" id="brightness" min="-100" max="100" value="0"></label><label><input id="dither" type="checkbox" checked> 灰度抖动</label></div>
+          <p>照片在本地处理，不上传服务器。</p>
+        </div>
+        <div data-editor="1" hidden>
+          <textarea id="words" rows="4" maxlength="220" aria-label="文字内容" placeholder="输入留言，可手动换行"></textarea>
+          <div class="actions"><label>字号 <input type="range" id="textSize" min="13" max="58" value="26"></label><label><input id="align" type="checkbox"> 靠左</label><label><input id="invert" type="checkbox"> 黑底白字</label></div>
+        </div>
+        <div data-editor="2" hidden>
+          <label>纪念日名称 <input id="eventName" maxlength="20" placeholder="例如，毕业旅行"></label>
+          <label>目标日期 <input id="eventDate" type="date" min="1970-01-01" max="2099-12-31"></label>
+          <p>发送时同步设备时间。过了目标日，自动改为累计天数。重启后请重新校时。</p>
+        </div>
+        <div data-editor="3" hidden>
+          <button class="quiet" id="locate">定位并获取天气</button>
+          <p>授权后将约 1 公里精度的经纬度发送给 <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> 查询天气，位置仅在当前网页使用。</p>
+          <label><input type="checkbox" id="hourly"> 首次发送后，每小时自动获取并同步天气</label>
+          <p>需网页保持运行、蓝牙保持连接。自动更新不切换当前页面。</p>
+          <p id="wxStatus" role="status"></p>
+        </div>
+      </fieldset>
+      <div class="actions"><button class="primary" id="sendPage">发送到墨水屏</button><button class="quiet" id="clearPage">删除设备上的此页</button></div>
+      <progress hidden id="transfer" max="4000"></progress>
+      <p id="cardStatus" role="status" class="status"></p>
+      <p>需 v2.2.0 固件。每类内容保留一页，再次发送会替换同类内容。用设备 A / B 键翻页。</p>
+    </section>
     <section class="card" id="firmwarePicker" aria-label="固件文件" hidden>
       <label for="firmware">固件文件</label>
       <div class="actions file-actions">
         <input type="file" accept=".bin,application/octet-stream" id="firmware">
-        <button class="quiet" id="useBundled">使用 v2.1.0 固件</button>
+        <button class="quiet" id="useBundled">使用 v2.2.0 固件</button>
       </div>
-      <p id="firmwareStatus" class="status" role="status">请选择 MiaoPanel 的 TC32 原始固件（最大 472 KiB）。</p>
+      <p id="firmwareStatus" class="status" role="status">请选择 MiaoPanel 的 TC32 原始固件（最大 456 KiB）。</p>
+    </section>
+
+    <section class="card" id="ota" aria-labelledby="otaTitle" hidden>
+      <h2 id="otaTitle">蓝牙 OTA</h2>
+      <p>v2.0 / v2.1 必须先串口升级。v2.2 起请连接 OTA 后，在设备时钟页短按确定，120 秒内开始升级。蓝牙上限 228 KiB，全程保持供电。</p>
+      <div class="actions">
+        <button class="quiet" id="otaConnect">选择蓝牙设备</button>
+        <button class="primary" id="otaStart" disabled>开始蓝牙升级</button>
+      </div>
+      <progress id="otaProgress" max="100" value="0" aria-label="蓝牙传输进度"></progress>
+      <p id="otaStatus" class="status" role="status">等待连接 · 断线时最多自动重连 2 次</p>
     </section>
 
     <section class="card" id="serial" data-panel-serial aria-labelledby="serialTitle" hidden>
       <h2 id="serialTitle">串口升级</h2>
-      <p>仅适用于已确认 512 KiB 的 E1。请使用 SWire 连接，写入期间保持供电。完成后核对设备版本，再回到预览页蓝牙校时。</p>
+      <p>仅适用于已确认 512 KiB 的 E1。超过 228 KiB 的程序将无法使用蓝牙 OTA。请使用 SWire 连接，写入期间保持供电。完成后核对设备版本，再回到预览页蓝牙校时。</p>
       <div class="actions">
         <label for="ubaud">波特率</label>
         <select id="ubaud"><option selected>460800</option><option>230400</option><option>115200</option></select>

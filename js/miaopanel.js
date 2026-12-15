@@ -3,11 +3,14 @@
 
   const $ = id => document.getElementById(id);
   const otaService = '0000221f-0000-1000-8000-00805f9b34fb';
+  const otaWrite = '0000331f-0000-1000-8000-00805f9b34fb';
   const timeService = '00001f10-0000-1000-8000-00805f9b34fb';
   const timeWrite = '00001f1f-0000-1000-8000-00805f9b34fb';
+  const command = { begin: 0x60, data: 0x61, end: 0x62, apply: 0x63, status: 0x64, abort: 0x65 };
+  const errors = ['成功', '格式或参数错误', '设备状态不符', '分块校验失败', 'Flash 回读校验失败', '整包校验失败', '固件超过 OTA 上限，需要串口升级','请在设备时钟页短按确定，再开始升级'];
   const bundledVersion = document.documentElement.dataset.firmwareVersion;
   const asset = 'MiaoPanel-clock-calendar-v' + bundledVersion + '.bin';
-  const maxBytes = 472 * 1024;
+  const maxBytes = 456 * 1024;
   let view = 'clock';
   let firmware = null;
   let firmwareName = '';
@@ -16,6 +19,12 @@
   let operation = '';
   let choosing = false;
   let device = null;
+  let ota = null;
+  let chunk = 15;
+  let pending = null;
+  let dataError = null;
+  let awaitingRestart = false;
+
   function status(id, message, error = false) {
     $(id).textContent = message;
     $(id).dataset.error = String(error);
@@ -26,7 +35,9 @@
     const screen = name === 'clock';
     $('screen').hidden = !screen;
     $('deviceInfo').hidden = !screen;
-    $('firmwarePicker').hidden = screen;
+    $('studio').hidden = name !== 'studio';
+    $('firmwarePicker').hidden = screen || name === 'studio';
+    $('ota').hidden = name !== 'ota';
     $('serial').hidden = name !== 'serial';
     document.querySelectorAll('[data-view]').forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.view === view));
@@ -38,12 +49,16 @@
     const unavailable = !navigator.bluetooth || !window.isSecureContext;
     const linked = !!device?.gatt.connected;
     $('linkState').textContent = linked ? '蓝牙已连接 · ' + (device.name || '墨水屏') : '蓝牙未连接';
-    $('unlink').hidden = !linked;
+    $('unlink').hidden = !linked || !!ota;
     $('unlink').disabled = choosing || !!operation;
     $('syncTime').disabled = unavailable || choosing || !!operation;
+    $('otaConnect').disabled = unavailable || choosing || !!operation;
+    $('otaStart').disabled = !ota || !firmware || choosing || !!operation;
+    $('otaConnect').textContent = ota ? '断开蓝牙' : linked ? '启用当前设备 OTA' : '选择蓝牙设备';
     $('firmware').disabled = !!operation;
     $('useBundled').disabled = !!operation || loading;
     publishPreviewConnection();
+    document.dispatchEvent(new Event('miaopanel-operation'));
   }
 
   function setOperation(name) {
@@ -61,9 +76,18 @@
     return (crc ^ 0xffffffff) >>> 0;
   }
 
+  function crc16(bytes) {
+    let crc = 0xffff;
+    for (const byte of bytes) {
+      crc ^= byte;
+      for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xa001 : 0);
+    }
+    return crc;
+  }
+
   function inspect(buffer) {
     const bytes = new Uint8Array(buffer);
-    if (bytes.length < 4096 || bytes.length > maxBytes) throw new Error('固件文件须介于 4 KiB 与 472 KiB。');
+    if (bytes.length < 4096 || bytes.length > maxBytes) throw new Error('固件文件须介于 4 KiB 与 456 KiB。');
     const header = new DataView(buffer);
     if (header.getUint32(8, true) !== 0x544c4e4b || header.getUint32(0x18, true) !== bytes.length - 4) {
       throw new Error('文件头格式不符，请选择 MiaoPanel 原始构建产物。');
@@ -75,7 +99,7 @@
 
   window.MiaoFirmware = {
     inspect, setOperation,
-    get operation() { return operation; },
+    get operation() { return operation || (choosing ? 'bluetooth' : ''); },
     get name() { return firmwareName; }
   };
 
@@ -108,7 +132,13 @@
   function disconnect(event) {
     if (event.target !== device || event.target.gatt.connected) return;
     event.target.removeEventListener('gattserverdisconnected', disconnect);
+    const applying = awaitingRestart;
+    awaitingRestart = false;
+    pending?.reject(new DOMException('蓝牙已断开', 'NetworkError'));
+    ota?.removeEventListener('characteristicvaluechanged', onNotify);
+    ota = null;
     device = null;
+    if (!applying && !operation) status('otaStatus', '蓝牙已断开');
     controls();
   }
 
@@ -132,6 +162,126 @@
     }
   }
 
+  function onNotify(event) {
+    const value = event.target.value;
+    if (value.byteLength < 2) return;
+    const code = value.getUint8(0);
+    const result = value.getUint8(1);
+    if (code === command.data && result) dataError = new Error(errors[result] || `设备错误 ${result}`);
+    if (pending?.code === code && (code !== command.status || value.byteLength === 10)) pending.resolve(result);
+  }
+
+  async function request(bytes, timeout = 5000, characteristic = ota) {
+    if (!characteristic) throw new Error('蓝牙已断开');
+    let timer;
+    const reply = new Promise((resolve, reject) => {
+      timer = setTimeout(() => reject(new Error('等待设备应答超时')), timeout);
+      pending = { code: bytes[0], resolve, reject };
+    });
+    try {
+      const [, result] = await Promise.all([characteristic.writeValueWithResponse(bytes), reply]);
+      if (bytes[0] !== command.status && result !== 0) throw new Error(errors[result] || `设备错误 ${result}`);
+      return result;
+    } finally {
+      clearTimeout(timer);
+      pending = null;
+    }
+  }
+
+  // Only the read-only handshake can be replayed. A new connection needs
+  // new GATT objects, including a fresh notification subscription.
+  async function connectOta() {
+    if (choosing || operation) return;
+    if (ota) {
+      device?.gatt.disconnect();
+      return;
+    }
+    choosing = true;
+    controls();
+    let target, phase = '选择蓝牙设备';
+    try {
+      status('otaStatus', '请选择墨水屏设备…');
+      target = await selectBluetoothDevice();
+      for (let attempt = 0; attempt < 3; attempt++) {
+        let ch;
+        const report = step => {
+          phase = step;
+          status('otaStatus', (target.name || 'MiaoPanel') + ' · ' + step + '（' + (attempt + 1) + '/3）…');
+        };
+        const checkLink = () => {
+          if (device !== target || !target.gatt.connected)
+            throw new DOMException('设备已断开', 'NetworkError');
+        };
+        try {
+          report('连接蓝牙');
+          const gatt = await connectDevice(target);
+          report('等待连接稳定');
+          await delay([700, 1600, 3200][attempt]);
+          checkLink();
+          report('读取 OTA 服务 221F');
+          const service = await gatt.getPrimaryService(otaService);
+          checkLink();
+          report('读取 OTA 通道 331F');
+          ch = await service.getCharacteristic(otaWrite);
+          checkLink();
+          report('开启 OTA 通知');
+          ch.addEventListener('characteristicvaluechanged', onNotify);
+          await ch.startNotifications();
+          checkLink();
+          report('确认 OTA 状态');
+          for (let n = 0; n < 2; n++) {
+            try {
+              await request(Uint8Array.of(command.status), 3000, ch);
+              break;
+            } catch (error) {
+              checkLink();
+              if (n || error.message !== '等待设备应答超时') throw error;
+            }
+          }
+          checkLink();
+          report('检测传输包大小');
+          chunk = 15;
+          // After a dropped link use the baseline packet size on reconnect.
+          if (!attempt) {
+            for (const size of [244, 180, 120, 60]) {
+              const probe = new Uint8Array(size);
+              probe[0] = command.status;
+              try {
+                await request(probe, 650, ch);
+                chunk = size - 5;
+                break;
+              } catch (error) {
+                checkLink();
+                if (/disconnect/i.test(error.message)) throw error;
+              }
+            }
+          }
+          checkLink();
+          ota = ch;
+          status('otaStatus', '已连接 ' + (target.name || 'MiaoPanel') + ' · 单包数据 ' + chunk + ' 字节');
+          return;
+        } catch (error) {
+          ch?.removeEventListener('characteristicvaluechanged', onNotify);
+          target.removeEventListener('gattserverdisconnected', disconnect);
+          if (device === target) device = null;
+          if (target.gatt.connected) target.gatt.disconnect();
+          const transient = ['NetworkError','InvalidStateError','NotFoundError'].includes(error.name) ||
+            /disconnect|GATT operation failed|等待设备应答超时|蓝牙已断开/i.test(error.message);
+          if (!transient || attempt === 2 || operation) throw error;
+          status('otaStatus', phase + '失败，正在重连同一台设备…');
+          await delay(1200 * (attempt + 1));
+          if (operation) throw new Error('其他操作已开始');
+        }
+      }
+    } catch (error) {
+      status('otaStatus', !target && error.name === 'NotFoundError' ? '已取消选择设备' :
+        phase + '失败 · ' + error.message + ' · 未开始升级', true);
+    } finally {
+      choosing = false;
+      controls();
+    }
+  }
+
   async function writeDeviceTime(characteristic) {
     const now = new Date();
     const seconds = Math.floor(now.getTime() / 1000) - now.getTimezoneOffset() * 60;
@@ -147,7 +297,7 @@
 
   const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-  async function runDeviceAction(field, action) {
+  async function runDeviceAction(field, action, background=false) {
     if (operation || choosing) return;
     choosing = true;
     controls();
@@ -176,7 +326,7 @@
         } catch (e) {
           const transient = e.name === 'NetworkError' || e.name === 'InvalidStateError' ||
             e.name === 'NotFoundError' || /disconnect|GATT operation failed/i.test(e.message);
-          if (!transient || attempt === 2 || operation) throw e;
+          if (background || !transient || attempt === 2 || ota || operation) throw e;
           status(field, phase + '失败，正在重连同一台设备…');
           if (target.gatt.connected) target.gatt.disconnect();
           await delay(1200 * (attempt + 1));
@@ -198,6 +348,58 @@
       const now = await writeDeviceTime(channel);
       status('clockStatus', '已发送校时 · ' + now.toLocaleString('zh-CN', { hour12: false }));
     });
+  }
+
+  async function upgrade() {
+    if (!ota || !device?.gatt.connected || !firmware || choosing || operation) return;
+    if (firmware.length>0x39000) return status('otaStatus','蓝牙上限为 228 KiB，请使用串口。',true);
+    if (!confirm('确认蓝牙升级\n固件 ' + firmwareName + '\n请保持设备供电。')) return;
+    const bytes = firmware;
+    setOperation('ota');
+    let applying = false;
+    try {
+      dataError = null;
+      $('otaProgress').value = 0;
+      status('otaStatus', '准备暂存区…');
+      const begin = new Uint8Array(9);
+      const fields = new DataView(begin.buffer);
+      begin[0] = command.begin;
+      fields.setUint32(1, bytes.length, true);
+      fields.setUint32(5, crc32(bytes), true);
+      await request(begin, 15000);
+
+      for (let offset = 0, seq = 0; offset < bytes.length; offset += chunk, seq++) {
+        if (!ota || dataError) throw dataError || new Error('蓝牙已断开');
+        const part = bytes.subarray(offset, offset + chunk);
+        const packet = new Uint8Array(part.length + 5);
+        const header = new DataView(packet.buffer);
+        packet[0] = command.data;
+        header.setUint16(1, seq, true);
+        packet.set(part, 3);
+        header.setUint16(packet.length - 2, crc16(packet.subarray(1, -2)), true);
+        await ota.writeValueWithResponse(packet);
+        const sent = offset + part.length;
+        if (seq % 16 === 0 || sent === bytes.length) {
+          $('otaProgress').value = 95 * sent / bytes.length;
+          status('otaStatus', `已发送 ${sent.toLocaleString()} / ${bytes.length.toLocaleString()} 字节`);
+        }
+      }
+
+      if (dataError) throw dataError;
+      status('otaStatus', '设备正在校验暂存镜像…');
+      await request(Uint8Array.of(command.end), 30000);
+      applying = true;
+      awaitingRestart = true;
+      status('otaStatus', '正在请求应用新固件…');
+      await request(Uint8Array.of(command.apply));
+      $('otaProgress').value = 100;
+      status('otaStatus', '设备已确认应用指令。重启后请核对墨水屏显示。');
+    } catch (error) {
+      if (!applying && ota) await request(Uint8Array.of(command.abort), 1200).catch(() => {});
+      status('otaStatus', applying ? `应用结果待确认：${error.message}` : `升级中止：${error.message}`, true);
+    } finally {
+      setOperation('');
+    }
   }
 
   document.querySelectorAll('[data-view]').forEach(button => {
@@ -265,6 +467,8 @@
   });
   $('unlink').addEventListener('click',()=>device?.gatt.disconnect());
   $('syncTime').addEventListener('click', syncTime);
+  $('otaConnect').addEventListener('click', connectOta);
+  $('otaStart').addEventListener('click', upgrade);
   $('firmware').addEventListener('change', event => {
     const file = event.target.files[0];
     if (file) loadFirmware(file.name, () => file.arrayBuffer());
@@ -290,10 +494,12 @@
     });
   });
 
+  window.MiaoContent={status,crc32,target:()=>device,busy:()=>choosing||!!operation,run:runDeviceAction,sync:writeDeviceTime};
   const local = ['127.0.0.1', 'localhost'].includes(location.hostname);
   $('originStatus').textContent = local ? `${location.host} · 本机` : (location.protocol === 'https:' ? 'HTTPS' : '请打开 HTTPS 网页');
   if (!navigator.bluetooth || !window.isSecureContext) {
     status('clockStatus', '蓝牙校时需要在 Edge 或 Chrome 中打开 HTTPS 网页。', true);
+    status('otaStatus', '当前浏览器或网页地址不支持 Web Bluetooth。', true);
   }
   controls();
 })();
