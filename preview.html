@@ -35,7 +35,7 @@
   </nav>
   <p id="hint"></p>
 </main>
-<script src="js/ink.js?v=2.4.1"></script>
+<script src="js/ink.js?v=2.5.0"></script>
 <script>
 'use strict';
 
@@ -51,7 +51,7 @@ document.body.classList.toggle('raw', raw);
 const requestedDate = query.get('date');
 const fixedDate = requestedDate ? new Date(requestedDate) : null;
 const today = () => fixedDate && Number.isFinite(+fixedDate) ? new Date(fixedDate) : new Date();
-const sample = { battery: 95, bluetooth: true, sleep: 2, full: 0, partial: true, night: 0, boot: false, monday: false, showBattery: true };
+const sample = { battery: 95, bluetooth: true, sleep: 2, full: 0, partial: true, night: 0, invert: false, monday: false, showBattery: true };
 let charging = query.get('charge') === '1';
 let connected = query.get('ble') === '1';
 const sleepOptions = [15, 30, 60, 120, 0];
@@ -78,17 +78,18 @@ const settings = [
   { label:'固件升级',value:()=> '确定进入',change:()=>{page='upgrade';authorization=Date.now()+120000;} },
   { label: '每周开始', value: () => sample.monday ? '星期一' : '星期日', change: () => { sample.monday = !sample.monday; } },
   { label: '电量显示', value: () => sample.showBattery ? '开启' : '关闭', change: () => { sample.showBattery = !sample.showBattery; } },
+  { label: '夜间显示', value: () => sample.invert ? '开启' : '关闭', change: () => { sample.invert = !sample.invert; } },
   { label: '当前时间', value: date => pad(date.getHours()) + '时' + pad(date.getMinutes()) + '分' },
   { label: '电池电压', value: () => '4120毫伏 ' + sample.battery + '%' },
   { label: '蓝牙连接', value: () => connected ? '已连接' : '未连接' },
   { label: '充电状态', value: () => charging ? '充电中' : '未充电' },
-  { label: '固件大小', value: () => '117636字节' },
-  { label: '固件余量', value: () => '349308字节' },
+  { label: '固件大小', value: () => '117676字节' },
+  { label: '固件余量', value: () => '349268字节' },
   { label: '今年天数', value: date => {
     const y=date.getFullYear(), start=Date.UTC(y,0,1);
     return (1+(Date.UTC(y,date.getMonth(),date.getDate())-start)/86400000)+' / '+(Date.UTC(y+1,0,1)-start)/86400000;
   } },
-  { label: '关于', value: () => 'v2.4.1' }
+  { label: '关于', value: () => 'v2.5.0' }
 ];
 
 const pad = number => String(number).padStart(2, '0');
@@ -269,7 +270,7 @@ function drawSettings(date) {
   const count = (selected + 1) + ' / ' + settings.length;
   text(count, 242 - measure(count), 10);
   rect(8, 30, 234, 1);
-  const start = Math.floor(selected / 4) * 4;
+  const start = Math.min(settings.length-4,Math.floor(selected / 4) * 4);
   for (let row = 0; row < 4; row++) {
     const index = start + row;
     const item = settings[index];
@@ -282,7 +283,7 @@ function drawSettings(date) {
     const value = item.value(date);
     text(value, 237 - measure(value), y + 3, true);
   }
-  text(selected===5?'蓝牙升级':selected < 8 ? '确定更改' : '仅查看', 8, 114);
+  text(selected===5?'蓝牙升级':selected < 9 ? '确定更改' : '仅查看', 8, 114);
   text('长按A返回', 242 - measure('长按A返回'), 114);
 }
 
@@ -339,7 +340,7 @@ function render() {
   }else if(page==='games'||games.includes(page))drawGame();
   else if(page==='upgrade'){
     const active=authorization>Date.now();
-    text('固件升级',8,10);text('v2.4.1',175,10);rect(8,30,234,1);
+    text('固件升级',8,10);text('v2.5.0',175,10);rect(8,30,234,1);
     centered(connected?'蓝牙已连接':'蓝牙未连接',125,40);
     centered(!sample.bluetooth&&!connected?'请先开启蓝牙广播':active?'请在网页开始升级':'按确定重新授权',125,64);
     centered(active?'授权有效期120秒':'未授权',125,85);centered('长按A返回',125,108);
@@ -350,6 +351,13 @@ function render() {
   else if (nightActive || page === 'calendar') drawCalendar(calendarDate || date);
   else drawClock(date);
 
+  if(sample.invert){
+    const im=ctx.getImageData(0,0,250,128);
+    for(let i=0;i<im.data.length;i+=4){
+      im.data[i]^=255; im.data[i+1]^=255; im.data[i+2]^=255;
+    }
+    ctx.putImageData(im,0,0);
+  }
   const title = nightActive ? '夜间日历' : calendarDate ? '日历 · 日期选择' : titles[page];
   document.getElementById('page').textContent = title;
   canvas.setAttribute('aria-label', title);
@@ -368,6 +376,7 @@ function render() {
       '确定进入蓝牙升级页，授权有效期为 120 秒。',
       '切换日历第一列为星期日或星期一。',
       '显示或隐藏顶栏电量，蓝牙图标保持独立。',
+      '全屏黑白反转，图片也会反色。预览仅模拟效果，实机请在设备上切换。',
       '预览使用电脑时间，实机可通过蓝牙校时。',
       '此处为示例电压和电量，实机显示采样值。',
       '连接状态与蓝牙广播开关分别显示。',
