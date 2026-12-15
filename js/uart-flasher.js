@@ -20,7 +20,7 @@ connect.opened = false;
 function updateUartControls() {
     const opened = connect.opened === true;
     const locked = uartOperationActive || (dashboard && window.MiaoFirmware.operation === 'ota');
-    for (const button of [bunlock, berase, breset]) {
+    for (const button of [bunlock, berase, breset, $('pulseReset')]) {
         if (button) button.disabled = !opened || locked;
     }
     fwriter.disabled = !opened || !firmwareArray || locked;
@@ -243,6 +243,18 @@ connect.addEventListener('click', async () => {
         updateUartControls();
     }
 });
+
+$('pulseReset')?.addEventListener('click', () => runUartOperation(async () => {
+    swrite.textContent = '正在发送 RTS 复位脉冲…';
+    try {
+        await serialController.port.setSignals({requestToSend:true});
+        await delay(200);
+    } finally {
+        await serialController.port.setSignals({requestToSend:false});
+    }
+    swrite.textContent = '已发送 RTS 脉冲，未写入固件。请观察屏幕 15 秒，确认是否重启。';
+    log(swrite.textContent);
+}));
 
 fwriter.addEventListener('click', () => {
     if (!dashboard || window.confirm('确认串口升级\n固件 ' + window.MiaoFirmware.name + '\n请确认 SWire 接线并保持设备供电。'))

@@ -6,7 +6,7 @@
   <title>MiaoPanel · 设备工作台</title>
   <link rel="stylesheet" href="css/miaopanel.css?v=2.0.0">
   <script src="js/miaopanel.js?v=2.0.0" defer></script>
-  <script src="js/uart-flasher.js?v=2.0.0" defer></script>
+  <script src="js/uart-flasher.js?v=2.0.0-r1" defer></script>
 </head>
 <body>
   <main>
@@ -65,6 +65,7 @@
       </div>
       <div class="actions">
         <input class="quiet" type="button" id="butOpen" value="打开串口">
+        <button type="button" class="quiet" id="pulseReset" disabled>仅复位（不写入）</button>
         <input class="primary" type="button" id="butWrite" value="开始串口升级" disabled>
       </div>
       <p id="swrite" class="status" role="status">等待连接</p>
