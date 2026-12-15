@@ -102,24 +102,42 @@ async function locate(){
   }catch(e){say('wxStatus',e.code===1?'定位被拒绝，请检查浏览器和系统定位权限。':'获取失败 · '+e.message,true);return false;}
   finally{fetching=false;$('locate').disabled=false;}
 }
-function exchange(ch,device,msg){
-  return new Promise((resolve,reject)=>{
-    const finish=e=>{
-      clearTimeout(timer);ch.removeEventListener('characteristicvaluechanged',read);
-      device.removeEventListener('gattserverdisconnected',lost);
-      if(e)reject(e);else resolve();
-    };
-    const lost=()=>finish(Error('蓝牙连接已中断，请重试'));
-    const read=ev=>{
-      const d=ev.target.value;
-      if(d.byteLength!==4||d.getUint8(0)!==msg[0]||d.getUint8(1)!==msg[1])return;
-      const code=d.getUint8(2);
-      finish(code?Error(['','设备忙','参数错误','数据不完整','CRC 错误','存储回读失败'][code]||'设备拒绝'):null);
-    };
-    const timer=setTimeout(()=>finish(Error('设备无应答，请确认已刷入 v2.2.0 并重试')),12000);
-    ch.addEventListener('characteristicvaluechanged',read);device.addEventListener('gattserverdisconnected',lost);
-    ch.writeValueWithResponse(msg).catch(finish);
-  });
+// Only retry the browser's explicit busy rejection. Never replay an
+// accepted write on timeout or on an unknown transport error.
+async function gatt(device,action){
+  for(const wait of [0,60,150,300,600]){
+    if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
+    if(!device.gatt.connected)throw Error('蓝牙已断开，请重新连接');
+    try{return await action();}
+    catch(e){
+      if(!/GATT operation already in progress/i.test(e.message))throw e;
+      if(wait===600)throw Error('蓝牙通道持续忙碌，请关闭其他连接此设备的页面后重试');
+    }
+  }
+}
+async function exchange(ch,device,msg){
+  // The peripheral may notify before the browser finishes its ATT write.
+  // Subscribe first, then await both completions even for negative replies.
+  let complete,timer;
+  const reply=new Promise(resolve=>{complete=resolve;});
+  const lost=()=>complete('蓝牙连接已中断，请重试');
+  const read=ev=>{
+    const d=ev.target.value;
+    if(d.byteLength!==4||d.getUint8(0)!==msg[0]||d.getUint8(1)!==msg[1])return;
+    complete(['','设备忙','参数错误','数据不完整','CRC 错误','存储回读失败'][d.getUint8(2)]??'设备拒绝');
+  };
+  ch.addEventListener('characteristicvaluechanged',read);
+  device.addEventListener('gattserverdisconnected',lost);
+  try{
+    await gatt(device,()=>ch.writeValueWithResponse(msg));
+    timer=setTimeout(()=>complete('设备无应答，请确认已刷入 v2.2.0 并重试'),12000);
+    const error=await reply;
+    if(error)throw Error(error);
+  }finally{
+    clearTimeout(timer);
+    ch.removeEventListener('characteristicvaluechanged',read);
+    device.removeEventListener('gattserverdisconnected',lost);
+  }
 }
 async function send(k,flags=0){
   if(busy||app.busy())return;
@@ -139,21 +157,25 @@ async function send(k,flags=0){
     await app.run('cardStatus',async(device,ch,report)=>{
       if(background&&device!==autoTarget)throw Error('自动同步已停止');
       report('检查设备版本');
-      await ch.startNotifications();
+      await gatt(device,()=>ch.startNotifications());
       try{
         await exchange(ch,device,head);
-        if(k===2&&!remove)await app.sync(ch);
+        if(k===2&&!remove){
+          report('同步纪念日时间');
+          await gatt(device,()=>app.sync(ch));
+        }
         bar.hidden=remove;bar.value=0;
         report('发送黑白画面');
         for(let i=0;i<bits.length;i+=17){
-          await ch.writeValueWithResponse(Uint8Array.of(0x7a,i&255,i>>8,...bits.subarray(i,i+17)));
+          const packet=Uint8Array.of(0x7a,i&255,i>>8,...bits.subarray(i,i+17));
+          await gatt(device,()=>ch.writeValueWithResponse(packet));
           bar.value=Math.min(i+17,4000);
         }
         report('等待设备保存并回读');
         await exchange(ch,device,Uint8Array.of(0x7b,tag));
         if(k===3)autoTarget=remove?null:device;
         say('cardStatus',remove?'设备已删除此页':background?'天气已自动同步':'已保存至设备，等待屏幕刷新。');
-      }finally{if(device.gatt.connected)await ch.stopNotifications().catch(()=>{});}
+      }finally{if(device.gatt.connected)await gatt(device,()=>ch.stopNotifications()).catch(()=>{});}
     },background);
   }catch(e){say('cardStatus',e.message,true);}
   finally{
