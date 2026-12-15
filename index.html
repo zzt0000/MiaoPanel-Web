@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN" data-firmware-version="1.2.1">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MiaoPanel · 设备工作台</title>
+  <link rel="stylesheet" href="css/miaopanel.css">
+  <script src="js/miaopanel.js?v=1.2.1-ota2" defer></script>
+  <script src="js/uart-flasher.js?v=1.2.1" defer></script>
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <div><h1>MiaoPanel</h1><p>Paperang E1 设备工作台 · v1.2.1</p></div>
+      <div class="origin" id="originStatus"></div>
+    </header>
+
+    <nav class="tabs" aria-label="工作台页面">
+      <button data-view="clock" aria-controls="screen" aria-pressed="true">预览</button>
+      <button data-view="ota" aria-controls="ota" aria-pressed="false">蓝牙 OTA</button>
+      <button data-view="serial" aria-controls="serial" aria-pressed="false">串口升级</button>
+    </nav>
+
+    <section class="card screen" id="screen" aria-label="墨水屏预览">
+      <div class="screen-top">
+        <span id="previewLabel">时钟</span>
+        <button class="quiet" id="syncTime">蓝牙校时</button>
+      </div>
+      <div class="bezel"><iframe id="preview" title="250 × 128 墨水屏预览" src="preview.html?embed=1&amp;v=1.2.1#p0"></iframe></div>
+      <div class="month-controls" aria-label="模拟实体按键">
+        <button class="quiet" id="previewA" aria-label="A，长按返回">A</button>
+        <button class="quiet" id="previewConfirm" aria-label="确定，长按进入设置">确定</button>
+        <button class="quiet" id="previewB" aria-label="B，长按全刷">B</button>
+      </div>
+      <button class="quiet" id="chargePreview" aria-pressed="false">模拟充电</button>
+      <p id="previewHint" class="status">A / B 切换页面，长按确定打开设置。</p>
+      <p id="clockStatus" class="status" role="status"></p>
+    </section>
+
+    <section class="card" id="deviceInfo" aria-labelledby="infoTitle">
+      <h2 id="infoTitle">设备信息</h2>
+      <p>固件 127044 字节 · 升级余量 4028 字节 / 128 KiB</p>
+      <p>外置 Flash · <strong>8 MiB</strong>（<a href="https://github.com/hrp518/Miaopaper/blob/main/Firmware/src/ebook.h#L4-L13" target="_blank" rel="noopener noreferrer">MiaoPaper 原版布局</a>，仅供参考）</p>
+      <div class="actions">
+        <button class="quiet" id="readFlash">连续读取 3 次</button>
+      </div>
+      <p id="flashStatus" class="status" role="status">本机容量尚未验证。可选用上方按钮只读查询芯片 ID。</p>
+    </section>
+
+    <section class="card" id="firmwarePicker" aria-label="固件文件" hidden>
+      <label for="firmware">固件文件</label>
+      <div class="actions file-actions">
+        <input type="file" accept=".bin,application/octet-stream" id="firmware">
+        <button class="quiet" id="useBundled">使用 v1.2.1 固件</button>
+      </div>
+      <p id="firmwareStatus" class="status" role="status">请选择 MiaoPanel 的 TC32 原始固件（最大 128 KiB）。</p>
+    </section>
+
+    <section class="card" id="ota" aria-labelledby="otaTitle" hidden>
+      <h2 id="otaTitle">蓝牙 OTA</h2>
+      <p>适用于已支持 MiaoPanel OTA 的设备。升级期间保持设备供电。</p>
+      <div class="actions">
+        <button class="quiet" id="otaConnect">选择蓝牙设备</button>
+        <button class="primary" id="otaStart" disabled>开始蓝牙升级</button>
+      </div>
+      <progress id="otaProgress" max="100" value="0" aria-label="蓝牙传输进度"></progress>
+      <p id="otaStatus" class="status" role="status">等待连接 · 断线时最多自动重连 2 次</p>
+    </section>
+
+    <section class="card" id="serial" data-panel-serial aria-labelledby="serialTitle" hidden>
+      <h2 id="serialTitle">串口升级</h2>
+      <p>串口用于通过 USB 转串口适配器连接已接好的 SWire 线路。</p>
+      <div class="actions">
+        <label for="ubaud">波特率</label>
+        <select id="ubaud"><option selected>460800</option><option>230400</option><option>115200</option></select>
+        <label for="uatime">激活等待</label>
+        <select id="uatime"><option value="3000" selected>3 秒</option><option value="5000">5 秒</option><option value="8000">8 秒</option></select>
+      </div>
+      <div class="actions">
+        <input class="quiet" type="button" id="butOpen" value="打开串口">
+        <input class="primary" type="button" id="butWrite" value="开始串口升级" disabled>
+      </div>
+      <p id="swrite" class="status" role="status">等待连接</p>
+      <details><summary>串口日志</summary><div class="log" id="slog" aria-live="polite"></div></details>
+    </section>
+
+    <details class="help">
+      <summary>浏览器找不到设备？</summary>
+      <p>请用 Edge 或 Chrome 访问本站 HTTPS 页面。蓝牙需要开启 Windows 蓝牙并让设备处于广播状态，再点击网页中的设备选择按钮。串口需要 USB 转串口适配器在 Windows 中枚举出 COM 口。</p>
+    </details>
+  </main>
+</body>
+</html>
