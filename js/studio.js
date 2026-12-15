@@ -115,14 +115,30 @@ async function gatt(device,action){
     }
   }
 }
-async function exchange(ch,device,msg){
+const subscriptions=new WeakSet();
+const settle=ms=>new Promise(done=>setTimeout(done,ms));
+async function subscribe(ch,device,renew=false){
+  if(subscriptions.has(ch)){
+    if(!renew)return;
+    await gatt(device,()=>ch.stopNotifications()).catch(()=>{});
+    subscriptions.delete(ch);
+    await settle(150);
+  }
+  await gatt(device,()=>ch.startNotifications());
+  subscriptions.add(ch);
+  device.addEventListener('gattserverdisconnected',()=>subscriptions.delete(ch),{once:true});
+  await settle(220);
+}
+async function exchange(ch,device,msg,timeout=12000){
   // The peripheral may notify before the browser finishes its ATT write.
   // Subscribe first, then await both completions even for negative replies.
-  let complete,timer;
+  let complete,timer,seen=0,last="";
   const reply=new Promise(resolve=>{complete=resolve;});
   const lost=()=>complete('蓝牙连接已中断，请重试');
   const read=ev=>{
     const d=ev.target.value;
+    seen++;
+    last=d.byteLength+' 字节'+(d.byteLength?'，指令 0x'+d.getUint8(0).toString(16):'');
     if(d.byteLength!==4||d.getUint8(0)!==msg[0]||d.getUint8(1)!==msg[1])return;
     complete(['','设备忙','参数错误','数据不完整','CRC 错误','存储回读失败'][d.getUint8(2)]??'设备拒绝');
   };
@@ -130,8 +146,14 @@ async function exchange(ch,device,msg){
   device.addEventListener('gattserverdisconnected',lost);
   try{
     await gatt(device,()=>ch.writeValueWithResponse(msg));
-    timer=setTimeout(()=>complete('设备无应答，请确认已刷入 v2.2.0 并重试'),12000);
+    timer=setTimeout(()=>complete(null),timeout);
     const error=await reply;
+    if(error===null){
+      const detail=seen?'收到 '+seen+' 条通知但未匹配，最后一条 '+last:'没有收到 1F1F 通知';
+      const e=Error('蓝牙写入已完成，'+detail+(msg[0]===0x7b?'。保存结果未知，请先查看屏幕。':'。请手动断开蓝牙后重连。'));
+      e.missingAck=true;
+      throw e;
+    }
     if(error)throw Error(error);
   }finally{
     clearTimeout(timer);
@@ -156,26 +178,36 @@ async function send(k,flags=0){
     const h=new DataView(head.buffer);h.setUint32(4,day,true);h.setUint32(8,app.crc32(payload),true);
     await app.run('cardStatus',async(device,ch,report)=>{
       if(background&&device!==autoTarget)throw Error('自动同步已停止');
-      report('检查设备版本');
-      await gatt(device,()=>ch.startNotifications());
-      try{
-        await exchange(ch,device,head);
-        if(k===2&&!remove){
-          report('同步纪念日时间');
-          await gatt(device,()=>app.sync(ch));
+      report('订阅设备通知');
+      await subscribe(ch,device);
+      // BEGIN resets the volatile receive cursor only. Never retry COMMIT.
+      for(let attempt=1;attempt<=3;attempt++){
+        report('等待设备接受传输 · '+attempt+'/3');
+        if(attempt===3)await subscribe(ch,device,true);
+        try{
+          await exchange(ch,device,head,attempt===3?4500:2000);
+          break;
+        }catch(e){
+          if(!e.missingAck || attempt===3 || !device.gatt.connected)throw e;
+          await settle(200);
         }
-        bar.hidden=remove;bar.value=0;
-        report('发送黑白画面');
-        for(let i=0;i<bits.length;i+=17){
-          const packet=Uint8Array.of(0x7a,i&255,i>>8,...bits.subarray(i,i+17));
-          await gatt(device,()=>ch.writeValueWithResponse(packet));
-          bar.value=Math.min(i+17,4000);
-        }
-        report('等待设备保存并回读');
-        await exchange(ch,device,Uint8Array.of(0x7b,tag));
-        if(k===3)autoTarget=remove?null:device;
-        say('cardStatus',remove?'设备已删除此页':background?'天气已自动同步':'已保存至设备，等待屏幕刷新。');
-      }finally{if(device.gatt.connected)await gatt(device,()=>ch.stopNotifications()).catch(()=>{});}
+      }
+      if(k===2&&!remove){
+        report('同步纪念日时间');
+        await gatt(device,()=>app.sync(ch));
+      }
+      bar.hidden=remove;bar.value=0;
+      report('发送黑白画面');
+      for(let i=0;i<bits.length;i+=17){
+        const packet=Uint8Array.of(0x7a,i&255,i>>8,...bits.subarray(i,i+17));
+        await gatt(device,()=>ch.writeValueWithResponse(packet));
+        bar.value=Math.min(i+17,4000);
+      }
+      report('等待设备保存并回读');
+      try{await exchange(ch,device,Uint8Array.of(0x7b,tag));}
+      catch(e){throw Error('保存阶段 · '+e.message);}
+      if(k===3)autoTarget=remove?null:device;
+      say('cardStatus',remove?'设备已删除此页':background?'天气已自动同步':'已保存至设备，等待屏幕刷新。');
     },background);
   }catch(e){say('cardStatus',e.message,true);}
   finally{
