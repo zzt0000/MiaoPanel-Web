@@ -8,9 +8,26 @@ const kind=()=>$('kind').selectedIndex;
 const say=(id,msg,error=false)=>app.status(id,msg,error);
 const title=()=> $('kind').selectedOptions[0].text;
 const epoch=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000;
-function text(c,s,y,size=16,x=125,align='center',max=234){
-  c.font='600 '+size+'px "Microsoft YaHei",sans-serif';
-  c.textAlign=align;c.textBaseline='middle';c.fillText(s,x,y,max);
+const metrics=panelInk(ctx);
+function text(c,s,y,size=12,x=125,align='center',max=234){
+  const width=metrics.measure(s);
+  if(!width)return;
+  const zoom=Math.min(size/12,max/width);
+  const w=Math.round(width*zoom);
+  const left=align==='left'?x:align==='right'?x-w:x-Math.floor(w/2);
+  const tile=document.createElement('canvas');
+  tile.width=width;tile.height=16;
+  const image=tile.getContext('2d');
+  panelInk(image).text(s,0,2,c.fillStyle!=='#ffffff');
+  c.imageSmoothingEnabled=false;
+  c.drawImage(tile,left,y-Math.round(8*zoom),w,Math.round(16*zoom));
+}
+function number(c,n,x,y,w,h,unit){
+  const digits=String(Math.abs(n)), ink=panelInk(c);
+  let left=Math.floor(x-(digits.length*w+16+(n<0?14:0))/2);
+  if(n<0){ink.rect(left,y+Math.floor(h/2)-1,12,3);left+=14;}
+  for(const d of digits){ink.drawDigit(Number(d),left,y,w,h);left+=w;}
+  ink.text(unit,left+4,y+h-14);
 }
 function mono(c,dither,bias=0){
   const im=c.getImageData(0,0,250,128), a=im.data, v=new Float32Array(32000);
@@ -41,12 +58,11 @@ function compose(k,preview){
   }else if(k===1){
     const s=$('words').value.trim(),z=+$('textSize').value;
     if(!s)throw Error('输入想说的话');
-    c.font='600 '+z+'px "Microsoft YaHei",sans-serif';
     const rows=[];
     for(const paragraph of s.split('\n')){
       let line='';
       for(const ch of paragraph){
-        if(c.measureText(line+ch).width>234){rows.push(line);line='';}
+        if(metrics.measure(line+ch)*z/12>234){rows.push(line);line='';}
         line+=ch;
       }
       rows.push(line);
@@ -58,24 +74,24 @@ function compose(k,preview){
     const d=$('eventDate'),name=$('eventName').value.trim();
     if(!name||!d.value||!d.validity.valid)throw Error('填写名称和日期');
     day=d.valueAsNumber/86400000;
-    text(c,name,18,21);c.fillRect(8,33,234,1);
-    text(c,d.value.replaceAll('-',' / '),117,14);
+    text(c,name,17,24);c.fillRect(8,33,234,1);
+    text(c,d.value.replaceAll('-',' / '),117,12);
     if(preview){
       const delta=day-epoch(new Date());
-      text(c,Math.abs(delta)+' 天',63,44);
-      text(c,delta>0?'距今':delta<0?'已过':'今天',97,13);
+      number(c,delta<0?-delta:delta,125,42,Math.abs(delta)>9999?32:38,44,'天');
+      text(c,delta>0?'距今':delta<0?'已过':'今天',99,12);
     }
   }else{
     if(!weather)throw Error('定位获取当地天气');
     const {current:a,daily:d}=weather;
-    text(c,'当地天气',15,15,9,'left');
-    text(c,a.time.slice(5).replace('T',' '),15,14,241,'right');
+    text(c,'当地天气',16,12,8,'left');
+    text(c,a.time.slice(5).replace('T',' '),16,12,242,'right');
     c.fillRect(8,28,234,1);
-    text(c,Math.round(a.temperature_2m)+'°',62,46,65,'center',112);
-    text(c,condition(a.weather_code),49,22,183,'center',106);
-    text(c,'湿度 '+a.relative_humidity_2m+'%',76,15,183);
+    number(c,Math.round(a.temperature_2m),65,38,36,46,'℃');c.fillRect(126,34,1,54);
+    text(c,condition(a.weather_code),50,24,184,'center',106);
+    text(c,'湿度 '+a.relative_humidity_2m+'%',78,12,184);
     c.fillRect(8,94,234,1);
-    for(let i=0;i<2;i++)text(c,(i?'明日 ':'今日 ')+Math.round(d.temperature_2m_min[i])+'~'+Math.round(d.temperature_2m_max[i])+'°',111,14,65+120*i,'center',114);
+    for(let i=0;i<2;i++)text(c,(i?'明日 ':'今日 ')+Math.round(d.temperature_2m_min[i])+'~'+Math.round(d.temperature_2m_max[i])+'℃',111,12,65+120*i,'center',114);
   }
   return {bits:mono(c,k===0&&$('dither').checked,k===0?+$('brightness').value:0),day};
 }
@@ -129,7 +145,8 @@ async function subscribe(ch,device,renew=false){
   device.addEventListener('gattserverdisconnected',()=>subscriptions.delete(ch),{once:true});
   await settle(220);
 }
-async function exchange(ch,device,msg,timeout=12000){
+async function exchange(ch,device,msg,timeout=12000,backup=null){
+  const listeners=[...new Set([ch,backup].filter(Boolean))];
   // The peripheral may notify before the browser finishes its ATT write.
   // Subscribe first, then await both completions even for negative replies.
   let complete,timer,seen=0,last="";
@@ -139,17 +156,19 @@ async function exchange(ch,device,msg,timeout=12000){
     const d=ev.target.value;
     seen++;
     last=d.byteLength+' 字节'+(d.byteLength?'，指令 0x'+d.getUint8(0).toString(16):'');
-    if(d.byteLength!==4||d.getUint8(0)!==msg[0]||d.getUint8(1)!==msg[1])return;
+    if(![4,7].includes(d.byteLength)||d.getUint8(0)!==(msg[0]===0x7c?0x7b:msg[0])||d.getUint8(1)!==msg[1])return;
+    const version=d.byteLength===7?'v'+[4,5,6].map(i=>d.getUint8(i)).join('.'):'旧版协议（未上报版本）';
+    say('cardVersion','设备固件 · '+version+' · 应答通道 '+(ev.target===ch?'1F1F':'331F'));
     complete(['','设备忙','参数错误','数据不完整','CRC 错误','存储回读失败'][d.getUint8(2)]??'设备拒绝');
   };
-  ch.addEventListener('characteristicvaluechanged',read);
+  for(const link of listeners)link.addEventListener('characteristicvaluechanged',read);
   device.addEventListener('gattserverdisconnected',lost);
   try{
     await gatt(device,()=>ch.writeValueWithResponse(msg));
     timer=setTimeout(()=>complete(null),timeout);
     const error=await reply;
     if(error===null){
-      const detail=seen?'收到 '+seen+' 条通知但未匹配，最后一条 '+last:'没有收到 1F1F 通知';
+      const detail=seen?'收到 '+seen+' 条通知但未匹配，最后一条 '+last:(backup?'两个通知通道均未收到应答':'没有收到 1F1F 通知');
       const e=Error('蓝牙写入已完成，'+detail+(msg[0]===0x7b?'。保存结果未知，请先查看屏幕。':'。请手动断开蓝牙后重连。'));
       e.missingAck=true;
       throw e;
@@ -157,7 +176,7 @@ async function exchange(ch,device,msg,timeout=12000){
     if(error)throw Error(error);
   }finally{
     clearTimeout(timer);
-    ch.removeEventListener('characteristicvaluechanged',read);
+    for(const link of listeners)link.removeEventListener('characteristicvaluechanged',read);
     device.removeEventListener('gattserverdisconnected',lost);
   }
 }
@@ -179,13 +198,21 @@ async function send(k,flags=0){
     await app.run('cardStatus',async(device,ch,report)=>{
       if(background&&device!==autoTarget)throw Error('自动同步已停止');
       report('订阅设备通知');
-      await subscribe(ch,device);
+      say('cardVersion','');
+      let backup=null;
+      try{
+        const svc=await gatt(device,()=>device.gatt.getPrimaryService('0000221f-0000-1000-8000-00805f9b34fb'));
+        const other=await gatt(device,()=>svc.getCharacteristic('0000331f-0000-1000-8000-00805f9b34fb'));
+        await subscribe(other,device);
+        backup=other;
+      }catch(e){if(!device.gatt.connected)throw e;}
+      try{await subscribe(ch,device);}catch(e){if(!backup)throw e;}
       // BEGIN resets the volatile receive cursor only. Never retry COMMIT.
       for(let attempt=1;attempt<=3;attempt++){
         report('等待设备接受传输 · '+attempt+'/3');
-        if(attempt===3)await subscribe(ch,device,true);
+        if(attempt===3)await subscribe(ch,device,true).catch(e=>{if(!backup)throw e;});
         try{
-          await exchange(ch,device,head,attempt===3?4500:2000);
+          await exchange(ch,device,head,attempt===3?4500:2000,backup);
           break;
         }catch(e){
           if(!e.missingAck || attempt===3 || !device.gatt.connected)throw e;
@@ -204,7 +231,14 @@ async function send(k,flags=0){
         bar.value=Math.min(i+17,4000);
       }
       report('等待设备保存并回读');
-      try{await exchange(ch,device,Uint8Array.of(0x7b,tag));}
+      try{
+        try{await exchange(ch,device,Uint8Array.of(0x7b,tag),12000,backup);}
+        catch(e){
+          if(!e.missingAck||!device.gatt.connected)throw e;
+          report('查询上次保存结果');
+          await exchange(ch,device,Uint8Array.of(0x7c,tag),3000,backup);
+        }
+      }
       catch(e){throw Error('保存阶段 · '+e.message);}
       if(k===3)autoTarget=remove?null:device;
       say('cardStatus',remove?'设备已删除此页':background?'天气已自动同步':'已保存至设备，等待屏幕刷新。');

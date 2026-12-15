@@ -35,25 +35,11 @@
   </nav>
   <p id="hint"></p>
 </main>
+<script src="js/ink.js?v=2.2.1"></script>
 <script>
 'use strict';
 
-const fonts = {"ascii":"AKqqCpSlIAyAiAmH/hkBEBMP/DICICYAEBB80pCQcBwSEpZ8EBBwQiEIiCJgiQHIACcBIgyIIiEIhBw8BiBABAAgBQCISESCSBhBg+SqMxCIQhCEEIYYwwhBCEIQiEZgEBCSfDjWEBAIAgCAIP+CAIAgCABJQPCgCCEEEIIIQQQwgDwhEJAoFAoFAoEhEIeAcNAQEBAQEBAQEBD+eMSCAgIECBAgQID+fEGAQCAx4AwCAQCgj4AGAoCgSCIQhCII/4CAIAh+IBAIB8IQBAIBAKCPgBwxEBALxhIFAoFAkIeA/wCAgEBAICAQCAgEBAA8YaBQLDHjDQKBQJCHgDwhIJAoFAkMegEBEYcAoApIABJQAEBwcDgIAOAHABwAQP/AAAB/4IAOADgBwAQHA4OAgAB5CBAgwwwQIACBAA/AMGCAYj1MhlIEpAlIEpAlkNEewQABgwD8AAQAQAoAoBEBECCCCD+EBEBIAv4gaAoCgb/IGgKAoCgT+B8IZAIAgCAIAgCAEAIYfP4QYgJAKAUAoBQCgFASDH8A/0AgEAgH+gEAgEAgH+D+gICAgPyAgICAgIAfhBkBQAgBACD0AoBICIEPwIBQCgFAKAX/oBQCgFAKAUAgqqqqIiIiIiIiIsCBIIhCIJA4CgJAiCEIIgSAgICAgICAgICAgP7AbAagqgqgqRKRKKKKKEKAKALAVAqBSCiFEKEUEoJQKgVAYB8CCEBIAoAoAoAoAoAkBCCB8PxBIFAoFBPxAIBAIBAAHwIIQEgCgCgCgCgCgCQEIMHwAIAE/BBCBECIEQQ/hBCBECICQEA8YyAQCAOAeAYBQLDPgP+CAIAgCAIAgCAIAgCAIIBQCgFAKAUAoBQCgFAJAh+AgCgCQEQEIIIIEQEQEQCgCgBAgQKBAkKEQoRChCKIJEgkSBRQFFAIIAggwZBCIIgUAgCAUCIIhBICgJBCIIgUAgCAIAgCAIAg/8AIAgCAIAgCAIAgCAIAf+DoiIiIiIiOgwQQQIIIEEECCOIiIiIiIi4MA8CEIED/AMMMPEYCfsKCgsZ6gEAgF4wkCgUCgUCwl4A8QoCAgICAQjwBAIBHpDQKBQKBQJDHoDhEgoL+gIBCPDkEPEEEEEEEED0hoFAoFAoEhj0AkIeAgEAgF4wkCgUCgUCgUCCiqqoiAiIiIiIiwIBAIBBIREJBwJBEIRBAqqqqvPMcaCCggoIKCCggoIKCCLxhIFAoFAoFAoEAPCEgUCgUCgSEPAC8YSBQKBQKBYS8QCAQAD0hoFAoFAoEhj0AgEAguwgggggggHyCgMB4BgKCfEEPkEEEEEEDgIFAoFAoFAoEhj0AgJARBCCCIEQFAOAIAIIKCCRREURIkKKCigQQEEDDIQkEgYEgkITDAICQRBCEIgiBQFAMAgCBwP4CBAgQIECA/hiCCCCCMCCCCCCBgKqqqqrAggggggYgggggjAA=","glyphs":[[0,1,1,6,0,0],[1,2,12,7,2,-12],[4,5,4,7,1,-12],[7,12,11,14,1,-11],[24,8,14,11,2,-12],[38,14,12,16,1,-12],[59,12,12,13,1,-12],[77,2,4,4,1,-12],[78,5,14,7,1,-12],[87,5,14,7,1,-12],[96,8,8,9,1,-12],[104,10,9,14,2,-9],[116,3,4,6,1,-2],[118,5,1,7,1,-5],[119,2,2,6,2,-2],[120,6,13,6,0,-12],[130,9,12,11,1,-12],[144,8,12,11,2,-12],[156,8,12,11,1,-12],[168,9,12,11,1,-12],[182,10,12,11,1,-12],[197,9,12,11,1,-12],[211,9,12,11,1,-12],[225,9,12,11,1,-12],[239,9,12,11,1,-12],[253,9,12,11,1,-12],[267,2,8,6,2,-8],[269,3,10,6,1,-8],[273,11,9,14,2,-9],[286,11,4,14,2,-7],[292,11,9,14,2,-9],[305,7,12,10,1,-12],[316,15,14,17,1,-12],[343,12,12,12,0,-12],[361,10,12,12,1,-12],[376,10,12,12,1,-12],[391,11,12,13,1,-12],[408,9,12,11,1,-12],[422,8,12,10,1,-12],[434,11,12,13,1,-12],[451,11,12,13,1,-12],[468,2,12,6,2,-12],[471,4,15,6,0,-12],[479,10,12,11,1,-12],[494,8,12,10,1,-12],[506,12,12,14,1,-12],[524,11,12,13,1,-12],[541,12,12,14,1,-12],[559,9,12,11,1,-12],[573,12,14,14,1,-12],[594,11,12,12,1,-12],[611,9,12,11,1,-12],[625,10,12,10,0,-12],[640,11,12,13,1,-12],[657,12,12,12,0,-12],[675,16,12,18,1,-12],[699,10,12,12,1,-12],[714,10,12,10,0,-12],[729,11,12,13,1,-12],[746,4,14,7,1,-12],[753,6,13,6,0,-12],[763,4,14,7,2,-12],[770,11,4,14,2,-12],[776,9,1,9,0,3],[778,5,3,9,1,-13],[780,8,9,10,1,-9],[789,9,12,11,1,-12],[803,8,9,10,1,-9],[812,9,12,11,1,-12],[826,8,9,10,1,-9],[835,6,12,7,1,-12],[844,9,12,11,1,-9],[858,9,12,11,1,-12],[872,2,12,4,1,-12],[875,4,15,4,-1,-12],[883,9,12,10,1,-12],[897,2,12,4,1,-12],[900,14,9,16,1,-9],[916,9,9,11,1,-9],[927,9,9,11,1,-9],[938,9,12,11,1,-9],[952,9,12,11,1,-9],[966,6,9,8,1,-9],[973,8,9,10,1,-9],[982,6,11,7,0,-11],[991,9,9,11,1,-9],[1002,11,9,10,0,-9],[1015,14,9,14,0,-9],[1031,9,9,11,1,-9],[1042,10,12,10,0,-9],[1057,8,9,10,1,-9],[1066,6,15,11,2,-12],[1078,2,16,6,2,-12],[1082,6,15,11,2,-12]],"han":{"一":"AAAAAAAAAAAAAAAAD/4AAAAAAAAAAAAA","丁":"AAAP/gBAAEAAQABAAEAAQABAAEAAQAHA","七":"AAAAgACAAIAAjgDwD4AAgACAAIIAggB+","三":"AAAH/AAAAAAAAAAAA/gAAAAAAAAAAA/+","上":"AAAAQABAAEAAQAB8AEAAQABAAEAAQA/+","下":"AAAP/gBAAEAAQABQAEgARABAAEAAQABA","丑":"AAAH+ACIAIgAiACIB/gBCAEIAQgBCA/+","丙":"AAAP/gBAAEAP/ghCCKIJEgoKCAIIAggO","中":"AAAAQABAD/4IQghCCEIP/gBAAEAAQABA","乐":"AAAAHAfgBAAEQAhAD/4AQAJIBEQIQgHA","乙":"AAAP+AAQACAAQACAAQACAAQACAIIAgf+","九":"AAABAAEAAQAP8AEQARABEAIQAhIEEgge","二":"AAAAAAf8AAAAAAAAAAAAAAAAAAAP/gAA","于":"AAAH/ABAAEAAQABAD/4AQABAAEAAQAHA","云":"AAAH/AAAAAAAAA/+AIAAgAEIAQgCNAfE","五":"AAAH/ACAAIAAgAf4AQgBCAEIAggCCA/+","亥":"AAAAQA/+AQACEAfgAEQBiA4QAGABmA4G","亮":"AAAAQA/+AggD+AAAD/4IAgHwARACEgwe","仅":"AAAC/gKCBIIEggxEBEQERAQoBBAEKATG","今":"AAAAQACgAxgMBgBAACAH/AAIABAAIABA","休":"AAACIAIgBf4EIAxwBHAEqASoBSQGIgQg","传":"AAACEAL8BCAEIA3+BEAE/AQEBEgEMAQI","低":"AAACDALwBJAEkAyQBP4EkASIBIoEpgTS","候":"AAACfAIEBf4FQA1+BZAFEAX+BSgERASC","储":"AAACCAM+BIoEDAw+BYgEngSyBJ4E0gSe","充":"AAAAQA/+AIABEAIIB/wBFAEQARACEgwe","兔":"AAACAAPwBBAP/AREBEQH/ACgALIBKg4+","全":"AAAAQACgAxgMBgP4AEAAQAf8AEAAQA/+","八":"AAABEAEQARABEAEQAggCCAIIBAQEBAgC","六":"AAAAgABAAAAP/gAAAAACCAIEBAQEAggC","关":"AAACCAEQB/wAQABAAEAP/gCgARACCAwG","农":"AAAAQA/+CEIIggFAAkQGKAoQAkgChAMC","冬":"AAABAAH4AggNEADgAxgMxgAwAwAAwAA4","凶":"AAACCAEQCRIIoghCCKIJEgkSCgoIAg/+","分":"AAABEAEQAggCCAQEC/oAiACIAQgCCAww","初":"AAAE/gIiDyIBIgIiAqIHIgqiAkICQgKM","到":"AAAP4gEKAgoESg+qAQoBCg/qAQIB4g4O","刷":"AAAH4gQqB+oEigSKB+oGqgaqCqIK4giO","十":"AAAAQABAAEAAQA/+AEAAQABAAEAAQABA","卅":"AAACSAJIAkgCSA/+AkgCSAJIBEgESAhI","午":"AAAEAAf8BEAIQABAD/4AQABAAEAAQABA","单":"AAACCAEQB/wERAf8BEQH/ABAD/4AQABA","卯":"AAABgA4eCJIIkgiSCJIIkgmSDpYBEAYQ","历":"AAAH/gQABCAEIAX+BCIEIgRCBEIEggsM","取":"AAAPwAS+B6IEogSiB6IElASUBcgOlACi","吉":"AAAAQABAD/4AQABAB/wAAAf8BAQEBAf8","启":"AAAAIAP+AgICAgP+AgAD/gMCBQIFAgn+","四":"AAAP/gkSCRIJEgkSCRIKHgwCCAIIAg/+","回":"AAAP/ggCCAIJ8gkSCRIJEgnyCAIIAg/+","图":"AAAP/giCCPILEgjiDx4IwggyCYIIYg/+","在":"AAAAgA/+AIABEAEQAhAG/goQAhACEAL+","墨":"AAAH/AREBVQERAf8AEAP/gVUA/gAQA/+","壬":"AAAAPAfAAEAAQABAD/4AQABAAEAAQAf8","处":"AAACCAIIA8gESARMCkoCiAKIAQgCwAw+","夏":"AAAP/gBAB/wEBAf8BAQH/AIIDRAA4A8e","多":"AAAAQAD4BwgAkABoAZ4OIgHCACQAGAPg","夜":"AAAAQA/+AiACPAREBJQNSAQoBBAEaAWG","大":"AAAAQABAAEAP/gBAAKAAoAEQARACCAwG","天":"AAAH/ABAAEAAQA/+AEAAoACgARACCAwG","子":"AAAH+AAIABAAIABAD/4AQABAAEAAQAHA","存":"AAAAgA/+AQACfAIIBhAKEAL+AhACEAIw","完":"AAAAQA/+CAIL+gAAAAAP/gEQARACEgwe","定":"AAAAQA/+CAIAAAf8AEACQAJ8AkAFwAg+","宜":"AAAAQA/+CAIL+gIIA/gCCAP4AggCCA/+","寅":"AAAAQA/+CAIH/ABAB/wERAf8BEQH/AwG","寒":"AAAAQA/+CRIH/AEQD/4BEALIDDYBwAAw","小":"AAAAQABAAEACSAJEBEQEQghCAEAAQAHA","局":"AAAH/AQEB/wEAAf+BAIF8gUSBRIF8ggM","屏":"AAAH/gQCB/4EhARIBf4ESARIBf4ESAmI","己":"AAAH/AAEAAQABAAEB/wEAAQABAIEAgP+","已":"AAAH/AAEAAQEBAQEB/wEAAQABAIEAgP+","巳":"AAAH/AQEBAQEBAQEB/wEAAQABAIEAgP+","年":"AAACAAP+BCAIIAP8AiACIA/+ACAAIAAg","庚":"AAAAIAf+BCAF/AQkB/4EJAX8BFAEiAsG","度":"AAAAIAf+BIgH/gSIBPgEAAX8BIgEcAuO","廿":"AAACCAIIAggP/gIIAggCCAIIAggCCAP4","开":"AAAH/gEIAQgBCAEID/4BCAEIAggCCAQI","式":"AAAAFAASD/4AEAAQD9ABEAEIAQoBxg4C","忌":"AAAH/AAEAAQH/AQABAID/gBABSQFCgj6","快":"AAACIAIgCvwLJAokCiQD/gIgAlACiAMG","惊":"AAACEAL+CgALfApECkQCfAIQAlQCkgIw","戊":"AAAAKAAkB/4EIAQkBCQEKAQQBBIEKgjG","戌":"AAAAKAAkB/4EIAQkBCQHqAQQBBIEKgjG","成":"AAAAKAAkB/4EIAekBKQEqASQBZIEKgjG","择":"AAAE/gSCDkQEOATGBhAMfAQQBP4EEAwQ","按":"AAAEEAT+DoIEEAQQBv4MJAREBCgEGAzm","据":"AAAE/gSCDoIE/gSIBv4MiAS+BKIEog0+","接":"AAAEEAT+DkQEKAT+BhAM/gQkBEgEOAzG","推":"AAAEUARIDv4FiAT+BogMiAT+BIgEiAz+","改":"AAAAIA8gAT4BRAGkDyQIKAgoCRAKKAzG","数":"AAAJUAWQD94DJAWUCVQCFA/UAkgDlAxi","断":"AAAJBg14C6AJIA/+CSQLpA1kCSQIJA/E","新":"AAABBg/YBFACkA/eARQP1AEUBVQJJAMk","无":"AAAH/ABAAEAAQA/+AKAAoAEgASICIgw+","日":"AAAH/AQEBAQEBAQEB/wEBAQEBAQEBAf8","时":"AAAABA8ECX4JBAkED0QJJAkkCQQPBAAc","明":"AAAPfglCCUIJfg9CCUIJfglCD0IAggEO","星":"AAAH/AQEB/wEBAf8BEAH/AhAB/wAQA/+","春":"AAAAQAf8AIAH/AEAD/4CCAYMC/oCCAP4","显":"AAAH/AQEB/wEBAf8ARAJEgUUAxgBEA/+","晴":"AAAAEA78ChAK/AoQD/4KhAr8CoQO/ACE","暂":"AAACBg+4BCAKPg+kAkQH/AQEB/wEBAf8","暑":"AAAH/AQEB/wAggf0AIgP/gIEB/wKBAP8","暗":"AAAAEA7+CkQKKAr+DgAKfApECnwORAB8","更":"AAAP/gBAB/wERAf8BEQH/ARAAkABgA5+","最":"AAAH/AQEB/wEBA/+BIAHvgSiBdQOiAC2","月":"AAAD/AIEAgQD/AIEAgQD/AIEBAQEBAgc","期":"AAAEng/SBJIHngSSB5IEng/SABIEoghG","未":"AAAAQABAB/wAQABAD/4BUAFQAkgMRgBA","查":"AAAAQA/+AVACSA/+AggD+AIIA/gAAA/+","模":"AAACKAL+DygCfAJEBnwHRAr+AhACKALG","次":"AAAIQARABH4AggEUABAEEAQoBCgIRAmC","正":"AAAP/gBAAEAAQAJAAnwCQAJAAkACQA/+","水":"AAAAQABAAEIPZAFoAVACUAJIBEQIQgHA","池":"AAAEEAKQAJYIugXSAJIAlgSQBIIIggh+","浏":"AAAIggRKA/oIKgUqAKoASgRKBKIJEgoG","消":"AAAEkgJUABAI/gSCAP4AggT+BIIIggiG","润":"AAAJPgSCAQIJ+gUiASIB+gUiBSIJ+gkG","清":"AAAEEAL8ABAI/AQQAf4AhAT8BIQI/AiE","温":"AAAEfAJEAHwIRAR8AAAA/gSqBKoIqgn+","湿":"AAAJ/AUEAfwJBAX8AFACUgVUBNgIUAv+","满":"AAAISAX+AEgJ/gRIAf4BSgVKBbYJAgkG","片":"AAACEAIQAhAD/gIAAgAD+AIIBAgECAgI","牙":"AAAH/AIQAhAEEAf+ADAAUACQAxAMEABw","牛":"AAAEQARAB/wEQAhAAEAP/gBAAEAAQABA","狗":"AAAKQAR+BIILAgJ6AkoGSgpKAnoCAgwM","猪":"AAAKIAT6BCQKKAP+AiAGfArEA3wCRAx8","猴":"AAAKXAREBL4KkAOeAqgGiAq+AogClAyi","璋":"AAAAEA78BEgF/gSEDvwEhAT8BhAN/gAQ","用":"AAAH/AREBEQH/AREBEQH/AREBEQERAhM","甲":"AAAP/ghCCEIP/ghCCEIP/gBAAEAAQABA","申":"AAAAQABAD/4IQghCD/4IQghCD/4AQABA","电":"AAAAgA/4CIgIiA/4CIgIiA/4AIIAggB+","癸":"AAAHpACoBRACCgX0CEIAQAf8AKABEA4O","白":"AAAAQACAB/wEBAQEBAQH/AQEBAQEBAf8","省":"AAACSARECEoAUAH8DgQD/AIEA/wCBAP8","看":"AAAH/ABAB/wAgA/+AgQH/AoEA/wCBAP8","眠":"AAAO/gqCCoIO/gqQCpAO/gqQCogOqgDG","确":"AAAPIAI8AkQE/gdSDX4FUgV+BVIHUgCW","示":"AAAH/AAAAAAP/gBAAEACSAJEBEIIQgHA","秋":"AAABEA4QAlICUg6UAhAGEAcoCigCRAKC","种":"AAABEA4QAv4Ckg+SApIG/gcQChACEAIQ","秒":"AAABEA4QAlQCUg9SApAGEgcECggCMALA","稍":"AAABkg5UAhAC/g+CAv4Gggf+CoICggKG","立":"AAAAgABAD/4AAAIIAggBCAEQARAAIA/+","签":"AAAEIAe+CUgAoAMYDfYABASIAkgAEA/+","级":"AAAE/ARECEQKSAxOBEIIYg5UAIgClA1i","网":"AAAP/ggCCIoKqgkSCRIKqgqqDEIIAggO","置":"AAAP/gkSD/4AQA/+AEAD+AIIA/gCCA/+","羊":"AAACCAEQB/wAQABAA/gAQABAD/4AQABA","腊":"AAAHKAV8BSgHKAX+BQAHfAVEBXwFRAt8","至":"AAAP/gCAARACCAf0AEQAQAf8AEAAQA/+","芒":"AAABEA/+ARAAQAAgD/4CAAIAAgACAAP8","菜":"AAABEA/+ARAAHAfgBIQCSA/+AVACSAxG","蓝":"AAABEA/+ARAAIAk+CUgJBAf8BKQEpA/+","虎":"AAAAfABAB/4EQgR4BcIEfgQABPgEigsO","蛇":"AAACEAJ+D8IKoAqkCqgPsAIgAqIDogye","览":"AAABIAk+CSgJRAf8BAQERAREAKABIg4+","认":"AAAEEAIQABAAEA4QAhACKAIoAkQDRAKC","设":"AAAIeARIAEgASA2OBAAE/ASEBEgGMAXO","误":"AAAI/ASEAIQA/AwABPwEEAX+BBAGKAXG","请":"AAAIEAT8ABAA/AwQBf4EhAT8BYQG/ASE","谷":"AAABEAIIDEYAoAMYDAYD+AIIAggCCAP4","赫":"AAACCA++AggCCA++BRQFFA22BVQFFAss","距":"AAAPfglACUAPfgJCAkILQgp+CkALQAx+","辛":"AAAAgABAB/wCCAEQD/4AQABAB/wAQABA","辰":"AAAH/gQABfwEAAf+BRAFEgUUBQgFZAmC","过":"AAAICAQIAf4ACAyIBEgESAQIBDgKAAn+","运":"AAAI/AQAAAAB/gxABEQEhASaBeIKAAn+","返":"AAAIDgTwAIAAgAz+BMIEpASYBWYKAAn+","连":"AAAIIAX+AEAAkAyQBP4EEAX+BBAKEAn+","送":"AAAIRAQoAP4AEAwQBP4EEAQoBMYKAAn+","选":"AAAIkAT8ARAAEA3+BEgESASKBQ4KAAn+","部":"AAABHgfSABIEVAKUD/IAEgfSBFwEUAfQ","酉":"AAAP/gCgAKAH/ASkBSQGPAQEB/wEBAf8","量":"AAAH/AQEB/wEBA/+BEQH/AREB/wAQA/+","错":"AAAESAb8CEgOSAX+BAAO/ASEBPwGhAT8","键":"AAAECAe+CIoO/gUKBb4OiAS+BYgGyAU+","长":"AAACCAIQAiACwAIAD/4CQAIgAhACiAMG","闭":"AAAJ/gQCACIIIgv6CCIIYgiiCyIIYggO","间":"AAAJ/gQCAAIJ8gkSCRIJ8gkSCRIJ8ggG","阴":"AAAPfglCCUIKfgpCCUIJfglCDkIIggkG","降":"AAAOIAo8CsQKOA3GChAL/gqQDpAI/ggQ","隔":"AAAO/goACnwKRAx8CgAK/gqqDv4IkgiW","雨":"AAAP/gBAAEAP/ghCClIJSghCClIJSghC","雪":"AAAH/ABAD/4IQgtaAEAH/AAEB/wABAf8","雾":"AAAH/ABAD/4KUgH8BggD+AxGA/wBBAYY","霜":"AAAH/ABAD/4IQgtaAAACPg+iAj4HIgq+","露":"AAAH/ABAD/4KSg98CcQPOALGC3wKRA98","页":"AAAP/gBAB/wEBAREBEQERAREAKADGAwG","风":"AAAH/AQEBBQFFASkBEQERASkBRQEBggC","马":"AAAH+AAIAggCCAIIA/4AAgACD/IAAgAc","高":"AAAAQA/+AggD+AAAD/4IAgnyCRIJ8ggG","鸡":"AAAAEA98AUQJVAVMBUACfgICBXoFAggc","鼠":"AAAHvAQEB7wEBAf8AAAFVATMBVQEzAdy","龙":"AAAAkACID/4AoACgASQBKAIwAiIEYgie","伏":"AAABFAESAhAC/gYQCigCKAIoAkQCRAKC","前":"AAACCAEQD/4AAAfUBFQH1ARUB9QERATM","压":"AAAH/gQABCAEIAQgBfwEIAQoBCQEIAv+","周":"AAAD/gIiAvoCIgL6AgIC+gKKBPoEAggO","始":"AAACEAIQDyQFRAX6BQAJfgVCAkIFQgh+","广":"AAAAIAP+AgACAAIAAgACAAIABAAEAAgA","当":"AAAAQAREAkgAQAf8AAQABAf8AAQABAf8","播":"AAAEDgTwDlQF/gRUBpIN/gSSBP4Ekgz+","机":"AAACeAJID0gCSAJIBkgHSApIAkoCSgKO","每":"AAACAAP+BAAL/AJEAiQP/gREBCQH/gAE","毫":"AAAAQA/+AggD+AAAD/4IcgeAAPwPggB+","空":"AAAAQA/+CAIBEAIIDAYH/ABAAEAAQA/+","钟":"AAAEEAYQCP4OkgSSBJIO/gQQBBAGEAQQ","闲":"AAAJ/gQCAEIIQgv6CEII4glSCkoIQggO","面":"AAAP/gBAAIAP/gkSCfIJEgkSCfIJEg/+","外":"AAACEAIQA5AEkASYCpQBEgEQAhAEEAgQ","考":"AAAAhAfoAJAP/gBAAfwDAA38AAQABAA4","节":"AAABEA/+ARAAAAf8AIQAhACEAJgAgACA","件":"AAACkAKQBP4FEAwQBBAF/gQQBBAEEAQQ","固":"AAAP/ghCCEIL+ghCCfIJEgkSCfIIAg/+","余":"AAAA4AEQAggN9gBAAEAH/ABAAkgMRgDA","知":"AAAEAAfeBRIJEgESD9IBEgKSAlIEXggA","升":"AAAAyAcIAQgBCAEID/4BCAEIAQgCCAwI","状":"AAACFAISChAG/gIQAigCKAYoCkQCRAKC","参":"AAABAAIIB/QAgA/+ARACyAw2A8AAGAfg","态":"AAAAQA/+AKABEAKIDEYAAAVEBSIJCgD4","字":"AAAAQA/+CAIL+gAQACAAQA/+AEAAQAHA"}};
 const terms = [["小寒", 5406], ["大寒", 20120], ["立春", 3870], ["雨水", 18730], ["惊赫", 5630], ["春分", 20646], ["清明", 4810], ["谷雨", 20100], ["立夏", 5520], ["小满", 21040], ["芒种", 5678], ["夏至", 21370], ["小暑", 7108], ["大暑", 22830], ["立秋", 7500], ["处暑", 23130], ["白露", 7646], ["秋分", 23042], ["寒露", 8318], ["霜降", 23438], ["立冬", 7438], ["小雪", 22360], ["大雪", 7180], ["冬至", 21940]];
-const decode = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-const ascii = decode(fonts.ascii);
-const han = Object.fromEntries(Object.entries(fonts.han).map(([ch, bitmap]) => [ch, decode(bitmap)]));
-const digitWidth = 9;
-const digitHeight = 11;
-const digitMasks = [0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f];
-const digitSegments = [
-  [2, 0, 7, 1], [7, 1, 8, 5], [7, 6, 8, 10], [2, 10, 7, 11],
-  [1, 6, 2, 10], [1, 1, 2, 5], [2, 5, 7, 6],
-];
-const symbols = {
-  '%': [0x60, 0x90, 0x92, 0x64, 0x08, 0x10, 0x20, 0x46, 0x89, 0x09, 0x06],
-  '/': [0x04, 0x04, 0x08, 0x08, 0x10, 0x10, 0x20, 0x20, 0x40, 0x40, 0x80],
-};
 const canvas = document.getElementById('screen');
 const ctx = canvas.getContext('2d', { alpha: false });
 const query = new URLSearchParams(location.search);
@@ -94,97 +80,19 @@ const settings = [
   { label: '电池电压', value: () => '4120毫伏 ' + sample.battery + '%' },
   { label: '蓝牙连接', value: () => connected ? '已连接' : '未连接' },
   { label: '充电状态', value: () => charging ? '充电中' : '未充电' },
-  { label: '固件大小', value: () => '113048字节' },
-  { label: '固件余量', value: () => '353896字节' },
+  { label: '固件大小', value: () => '113528字节' },
+  { label: '固件余量', value: () => '353416字节' },
   { label: '今年天数', value: date => {
     const y=date.getFullYear(), start=Date.UTC(y,0,1);
     return (1+(Date.UTC(y,date.getMonth(),date.getDate())-start)/86400000)+' / '+(Date.UTC(y+1,0,1)-start)/86400000;
   } },
-  { label: '关于', value: () => 'v2.2.0' }
+  { label: '关于', value: () => 'v2.2.1' }
 ];
 
 const pad = number => String(number).padStart(2, '0');
 const half = number => Math.floor(number / 2);
 
-function glyph(ch) {
-  return fonts.glyphs[ch.charCodeAt(0) - 32];
-}
-function measure(label) {
-  return [...label].reduce((width, ch) => width + ((/^[0-9]$/.test(ch) || symbols[ch]) ? digitWidth : (glyph(ch)?.[3] ?? 12)), 0);
-}
-function rect(x, y, w, h, ink = true) {
-  ctx.fillStyle = ink ? '#000' : '#fff';
-  ctx.fillRect(x, y, w, h);
-}
-function text(label, x, y, ink = true) {
-  ctx.fillStyle = ink ? '#000' : '#fff';
-  for (const ch of label) {
-    const latin = glyph(ch);
-    if (/^[0-9]$/.test(ch)) {
-      drawDigit(Number(ch), x, y + 1, digitWidth, digitHeight, ink);
-      x += digitWidth;
-    } else if (symbols[ch]) {
-      ctx.fillStyle = ink ? '#000' : '#fff';
-      symbols[ch].forEach((bits, row) => {
-        for (let col = 0; col < 8; col++)
-          if (bits & (128 >> col)) ctx.fillRect(x + col, y + row + 1, 1, 1);
-      });
-      x += digitWidth;
-    } else if (latin) {
-      const [offset, w, h, advance, dx, dy] = latin;
-      for (let row = 0; row < h; row++)
-        for (let col = 0; col < w; col++) {
-          const bit = row * w + col;
-          if (ascii[offset + (bit >> 3)] & (128 >> (bit & 7)))
-            ctx.fillRect(x + dx + col, y + 12 + dy + row, 1, 1);
-        }
-      x += advance;
-    } else {
-      const bitmap = han[ch];
-      if (bitmap) {
-        for (let row = 0; row < 12; row++) {
-          const bits = (bitmap[row * 2] << 8) | bitmap[row * 2 + 1];
-          for (let col = 0; col < 12; col++)
-            if (bits & (0x800 >> col)) ctx.fillRect(x + col, y + row, 1, 1);
-        }
-      }
-      x += 12;
-    }
-  }
-}
-function centered(label, x, y) {
-  text(label, x - half(measure(label)), y);
-}
-function drawSegment(left, top, right, bottom, horizontal, bevel, ink) {
-  if (!bevel) {
-    rect(left, top, right - left, bottom - top, ink);
-    return;
-  }
-  const thickness = horizontal ? bottom - top : right - left;
-  const taper = Math.min(2, Math.floor(thickness / 2));
-  for (let i = 0; i < thickness; i++) {
-    const inset = Math.max(0, taper - Math.min(i, thickness - 1 - i));
-    if (horizontal) rect(left + inset, top + i, right - left - 2 * inset, 1, ink);
-    else rect(left + i, top + inset, 1, bottom - top - 2 * inset, ink);
-  }
-}
-
-function drawDigit(digit, x, y, width, height, ink = true) {
-  if (digit === 1) x -= Math.floor(width / 3);
-  digitSegments.forEach(([x0, y0, x1, y1], i) => {
-    if (!(digitMasks[digit] & (1 << i))) return;
-    const horizontal = i === 0 || i === 3 || i === 6;
-    const extend = horizontal && width === digitWidth ? 1 : 0;
-    drawSegment(
-      x + Math.floor(x0 * width / digitWidth) - extend,
-      y + Math.floor(y0 * height / digitHeight),
-      x + Math.floor(x1 * width / digitWidth) + extend,
-      y + Math.floor(y1 * height / digitHeight),
-      horizontal, width >= 24, ink
-    );
-  });
-}
-
+const {text,measure,drawDigit,rect,centered,digitWidth,digitHeight}=panelInk(ctx);
 function lunarDate(date) {
   const p = Object.fromEntries(lunar.formatToParts(date).map(({ type, value }) => [type, value]));
   const month = (p.month || '').replace('十一月', '冬月').replace('十二月', '腊月');

@@ -1,7 +1,7 @@
 MiaoPanel UI glyph subset
 Upstream: TakWolf Fusion Pixel 12px Mono zh_Hans 2026.11.10
 Source: https://github.com/TakWolf/fusion-pixel-font/releases/tag/2026.11.10
-Only the display glyphs needed by MiaoPanel are included.
+Includes Chinese and punctuation bitmaps for MiaoPanel custom messages.
 
 ===== OFL.txt =====
 Fusion Pixel Font
