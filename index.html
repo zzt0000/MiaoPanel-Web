@@ -1,19 +1,19 @@
 <!doctype html>
-<html lang="zh-CN" data-firmware-version="2.4.0">
+<html lang="zh-CN" data-firmware-version="2.4.1">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MiaoPanel · 设备工作台</title>
-  <link rel="stylesheet" href="css/miaopanel.css?v=2.4.0">
-  <script src="js/miaopanel.js?v=2.4.0" defer></script>
-  <script src="js/uart-flasher.js?v=2.4.0-r1" defer></script>
-  <script src="js/ink.js?v=2.4.0" defer></script>
-  <script src="js/studio.js?v=2.4.0-r3" defer></script>
+  <link rel="stylesheet" href="css/miaopanel.css?v=2.4.1">
+  <script src="js/miaopanel.js?v=2.4.1" defer></script>
+  <script src="js/uart-flasher.js?v=2.4.1-r1" defer></script>
+  <script src="js/ink.js?v=2.4.1" defer></script>
+  <script src="js/studio.js?v=2.4.1-r3" defer></script>
 </head>
 <body>
   <main>
     <header class="masthead">
-      <div><h1>MiaoPanel</h1><p>Paperang E1 设备工作台 · v2.4.0</p></div>
+      <div><h1>MiaoPanel</h1><p>Paperang E1 设备工作台 · v2.4.1</p></div>
       <div class="origin" id="originStatus"></div>
     </header>
     <div class="actions"><span id="linkState" role="status"></span><button class="quiet" id="unlink" hidden>断开蓝牙</button></div>
@@ -30,7 +30,7 @@
         <span id="previewLabel">主菜单</span>
         <button class="quiet" id="syncTime">蓝牙校时</button>
       </div>
-      <div class="bezel"><iframe id="preview" title="250 × 128 墨水屏预览" src="preview.html?embed=1&amp;v=2.4.0#p0"></iframe></div>
+      <div class="bezel"><iframe id="preview" title="250 × 128 墨水屏预览" src="preview.html?embed=1&amp;v=2.4.1#p0"></iframe></div>
       <div class="month-controls" aria-label="模拟实体按键">
         <button class="quiet" id="previewA" aria-label="A，长按返回">A</button>
         <button class="quiet" id="previewConfirm" aria-label="确定，游戏中长按开始，其他主页面长按进入设置">确定</button>
@@ -44,7 +44,7 @@
     <section class="card" id="deviceInfo" aria-labelledby="infoTitle">
       <h2 id="infoTitle">设备信息</h2>
       <p>内部 Flash 512 KiB · 程序与 OTA 共 456 KiB · 自定义页面 16 KiB · 系统预留 40 KiB</p>
-      <p>固件 116,548 字节 · 余量 350,396 字节</p>
+      <p>固件 117,636 字节 · 余量 349,308 字节</p>
       <p>首次从 v2.0 / v2.1 升级请使用串口。v2.2 起支持蓝牙 OTA。</p>
       <p>选日期时短按确定回到今天，长按 A 退出。小游戏里短按确定进入游戏，长按确定抛币或抽签，长按 A 逐级返回。</p>
     </section>
@@ -72,13 +72,13 @@
       <progress hidden id="transfer" max="4000"></progress>
       <p id="cardVersion" class="status"></p>
       <p id="cardStatus" role="status" class="status"></p>
-      <p>需 v2.4.0 固件。每类内容保留一页，再次发送会替换同类内容。长按 A 返回主菜单。倒计时显示在时钟和日历内。</p>
+      <p>需 v2.4.1 固件。每类内容保留一页，再次发送会替换同类内容。长按 A 返回主菜单。倒计时显示在时钟和日历内。</p>
     </section>
     <section class="card" id="firmwarePicker" aria-label="固件文件" hidden>
       <label for="firmware">固件文件</label>
       <div class="actions file-actions">
         <input type="file" accept=".bin,application/octet-stream" id="firmware">
-        <button class="quiet" id="useBundled">使用 v2.4.0 固件</button>
+        <button class="quiet" id="useBundled">使用 v2.4.1 固件</button>
       </div>
       <p id="firmwareStatus" class="status" role="status">请选择 MiaoPanel 的 TC32 原始固件（最大 456 KiB）。</p>
     </section>
