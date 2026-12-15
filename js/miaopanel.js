@@ -46,11 +46,16 @@
 
   function controls() {
     const unavailable = !navigator.bluetooth || !window.isSecureContext;
+    const linked = !!device?.gatt.connected;
+    $('linkState').textContent = linked ? '蓝牙已连接 · ' + (device.name || '墨水屏') : '蓝牙未连接';
+    $('unlink').hidden = !linked || !!ota;
+    $('unlink').disabled = choosing || !!operation;
+    $('diag').disabled = unavailable || choosing || !!operation;
     $('readFlash').disabled = unavailable || choosing || !!operation;
     $('syncTime').disabled = unavailable || choosing || !!operation;
     $('otaConnect').disabled = unavailable || choosing || !!operation;
     $('otaStart').disabled = !ota || !firmware || choosing || !!operation;
-    $('otaConnect').textContent = ota ? '断开蓝牙' : '选择蓝牙设备';
+    $('otaConnect').textContent = ota ? '断开蓝牙' : linked ? '启用当前设备 OTA' : '选择蓝牙设备';
     $('firmware').disabled = !!operation;
     $('useBundled').disabled = !!operation || loading;
     publishPreviewConnection();
@@ -296,7 +301,7 @@
     if (operation || choosing) return;
     choosing = true;
     controls();
-    const temporaryLink = !device?.gatt.connected;
+
     let target, phase = '选择设备';
     const report = message => { phase = message; status(field, message + '…'); };
     try {
@@ -331,17 +336,22 @@
       status(field, !target && e.name === 'NotFoundError' ? '未选择蓝牙设备' :
         phase + '失败 · ' + e.name + ' · ' + e.message, true);
     } finally {
-      if (temporaryLink && target?.gatt.connected && !ota) target.gatt.disconnect();
+      // Keep GATT open across successful actions.
       choosing = false;
       controls();
     }
   }
 
-  function queryId(target, channel, listeners) {
+  function queryId(target, channel, listeners, cmd = 0xf3) {
     let timer, onData, onLoss, received = false;
     const response = new Promise((resolve, reject) => {
       onData = event => {
         const data = event.target.value;
+        if (cmd === 0x78) {
+          if (data.byteLength === 18 && data.getUint8(0) === cmd)
+            resolve(Array.from(new Uint8Array(data.buffer,data.byteOffset,18)));
+          return;
+        }
         if (data.byteLength === 3 && data.getUint16(0) === 0x5258 && data.getUint8(2) === 0xf3) received = true;
         const line = new TextDecoder().decode(data).trim();
         if (line === 'FLASH: EPD busy') resolve('屏幕忙');
@@ -353,7 +363,7 @@
       target.addEventListener('gattserverdisconnected', onLoss);
       timer = setTimeout(() => resolve(received ? '已收指令但无 ID' : '应答超时'), 3500);
     });
-    return Promise.all([response, channel.writeValueWithResponse(Uint8Array.of(0xf3))])
+    return Promise.all([response, channel.writeValueWithResponse(Uint8Array.of(cmd))])
       .then(([id]) => id).finally(() => {
         clearTimeout(timer);
         for (const ch of listeners) ch.removeEventListener('characteristicvaluechanged', onData);
@@ -361,8 +371,8 @@
       });
   }
 
-  async function readFlash() {
-    await runDeviceAction('flashStatus', async (target, channel, report) => {
+  async function readFlash(internal = false) {
+    await runDeviceAction(internal ? 'diagStatus' : 'flashStatus', async (target, channel, report) => {
       const listeners = [];
       try {
         report('开启蓝牙通知');
@@ -377,6 +387,19 @@
           }
         }
         if (!listeners.length) throw new DOMException('两个通知通道都不可用', 'NetworkError');
+        if (internal) {
+          report('读取内部 Flash 和屏幕状态');
+          const d = await queryId(target, channel, listeners, 0x78);
+          if (!Array.isArray(d)) return status('diagStatus','诊断无应答，请确认已刷入 v1.2.2 并重试。',true);
+          const ids = [1,4,7].map(i=>d.slice(i,i+3).map(v=>v.toString(16).padStart(2,'0')).join(' ').toUpperCase());
+          const valid = new Set(ids).size===1 && d[1]!==0 && d[1]!==255 && d[3]>=16 && d[3]<=25;
+          const capacity = valid ? '按容量码推测 ' + 2**(d[3]-10) + ' KiB' : '容量未知';
+          const state = d[15]&2 ? '刷新中' : d[11] ? 'BUSY 超时' : d[12] ? '底图就绪' : '底图未就绪';
+          status('diagStatus', '内部 ID × 3 · '+ids.join(' / ')+' · '+capacity+
+            '。局刷'+(d[15]&1?'开启':'关闭')+' · 最近指令'+(['未知','全刷','局刷'][d[10]]||'未知')+
+            ' · '+state+' · '+d[13]+'/'+d[14]+' · '+(d[16]+256*d[17])+' ms', !valid || !!d[11]);
+          return;
+        }
         const results = [];
         for (let n = 1; n <= 3; n++) {
           report('读取外置 Flash（' + n + '/3）' + (results.length ? ' · ' + results.join(' / ') : ''));
@@ -528,7 +551,9 @@
       previewKey(key || 'settings');
     }
   });
-  $('readFlash').addEventListener('click', readFlash);
+  $('unlink').addEventListener('click',()=>device?.gatt.disconnect());
+  $('diag').addEventListener('click',()=>readFlash(true));
+  $('readFlash').addEventListener('click',()=>readFlash(false));
   $('syncTime').addEventListener('click', syncTime);
   $('otaConnect').addEventListener('click', connectOta);
   $('otaStart').addEventListener('click', upgrade);

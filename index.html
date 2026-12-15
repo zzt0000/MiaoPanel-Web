@@ -1,19 +1,20 @@
 <!doctype html>
-<html lang="zh-CN" data-firmware-version="1.2.1">
+<html lang="zh-CN" data-firmware-version="1.2.2">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MiaoPanel · 设备工作台</title>
   <link rel="stylesheet" href="css/miaopanel.css">
-  <script src="js/miaopanel.js?v=1.2.1-ota2" defer></script>
-  <script src="js/uart-flasher.js?v=1.2.1" defer></script>
+  <script src="js/miaopanel.js?v=1.2.2-ota2" defer></script>
+  <script src="js/uart-flasher.js?v=1.2.2" defer></script>
 </head>
 <body>
   <main>
     <header class="masthead">
-      <div><h1>MiaoPanel</h1><p>Paperang E1 设备工作台 · v1.2.1</p></div>
+      <div><h1>MiaoPanel</h1><p>Paperang E1 设备工作台 · v1.2.2</p></div>
       <div class="origin" id="originStatus"></div>
     </header>
+    <div class="actions"><span id="linkState" role="status"></span><button class="quiet" id="unlink" hidden>断开蓝牙</button></div>
 
     <nav class="tabs" aria-label="工作台页面">
       <button data-view="clock" aria-controls="screen" aria-pressed="true">预览</button>
@@ -26,7 +27,7 @@
         <span id="previewLabel">时钟</span>
         <button class="quiet" id="syncTime">蓝牙校时</button>
       </div>
-      <div class="bezel"><iframe id="preview" title="250 × 128 墨水屏预览" src="preview.html?embed=1&amp;v=1.2.1#p0"></iframe></div>
+      <div class="bezel"><iframe id="preview" title="250 × 128 墨水屏预览" src="preview.html?embed=1&amp;v=1.2.2#p0"></iframe></div>
       <div class="month-controls" aria-label="模拟实体按键">
         <button class="quiet" id="previewA" aria-label="A，长按返回">A</button>
         <button class="quiet" id="previewConfirm" aria-label="确定，长按进入设置">确定</button>
@@ -39,10 +40,12 @@
 
     <section class="card" id="deviceInfo" aria-labelledby="infoTitle">
       <h2 id="infoTitle">设备信息</h2>
-      <p>固件 127044 字节 · 升级余量 4028 字节 / 128 KiB</p>
+      <p>固件 127316 字节 · 升级余量 3756 字节 / 128 KiB</p>
+      <div class="actions"><button id="diag">检测内部 Flash 与刷新</button></div>
+      <p class="status" role="status" id="diagStatus">需设备已升级至 v1.2.2。仅查询，不写入 Flash。</p>
       <p>外置 Flash · <strong>8 MiB</strong>（<a href="https://github.com/hrp518/Miaopaper/blob/main/Firmware/src/ebook.h#L4-L13" target="_blank" rel="noopener noreferrer">MiaoPaper 原版布局</a>，仅供参考）</p>
       <div class="actions">
-        <button class="quiet" id="readFlash">连续读取 3 次</button>
+        <button class="quiet" id="readFlash">查询外置 Flash</button>
       </div>
       <p id="flashStatus" class="status" role="status">本机容量尚未验证。可选用上方按钮只读查询芯片 ID。</p>
     </section>
@@ -51,7 +54,7 @@
       <label for="firmware">固件文件</label>
       <div class="actions file-actions">
         <input type="file" accept=".bin,application/octet-stream" id="firmware">
-        <button class="quiet" id="useBundled">使用 v1.2.1 固件</button>
+        <button class="quiet" id="useBundled">使用 v1.2.2 固件</button>
       </div>
       <p id="firmwareStatus" class="status" role="status">请选择 MiaoPanel 的 TC32 原始固件（最大 128 KiB）。</p>
     </section>
