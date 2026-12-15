@@ -35,7 +35,7 @@
   </nav>
   <p id="hint"></p>
 </main>
-<script src="js/ink.js?v=2.5.0"></script>
+<script src="js/ink.js?v=2.6.0"></script>
 <script>
 'use strict';
 
@@ -51,7 +51,7 @@ document.body.classList.toggle('raw', raw);
 const requestedDate = query.get('date');
 const fixedDate = requestedDate ? new Date(requestedDate) : null;
 const today = () => fixedDate && Number.isFinite(+fixedDate) ? new Date(fixedDate) : new Date();
-const sample = { battery: 95, bluetooth: true, sleep: 2, full: 0, partial: true, night: 0, invert: false, monday: false, showBattery: true };
+const sample = { battery: 95, bluetooth: true, sleep: 2, full: 0, partial: true, night: 0, invert: 0, manual:false, boot:0, correction:0, low:3590, high:4200, monday: false, showBattery: true };
 let charging = query.get('charge') === '1';
 let connected = query.get('ble') === '1';
 const sleepOptions = [15, 30, 60, 120, 0];
@@ -69,6 +69,18 @@ let page = hashPage();
 let selected = 0;
 let calendarDate = null;
 
+const boots=['menu','clock','calendar','photo','words','games'];
+let tune=0,draft=0,draftLow=0,armedUntil=0;
+function negative(h){
+  return sample.invert===1 || (sample.invert>=2 && (h<7 || (sample.invert<4&&h>=20+sample.invert)));
+}
+function estimate(v){
+  const mv=[3590,3610,3630,3640,3650,3660,3690,3710,3720,3730,3740,3760,3770,3790,3810,3840,3870,3900,3930,3970,4030,4050,4080,4100,4120,4140,4150,4200];
+  const pc=[0,1,3,5,8,10,12,18,25,30,35,41,45,50,55,60,65,70,75,80,85,87,90,92,95,97,99,100];
+  if(v<=sample.low)return 0;if(v>=sample.high)return 100;
+  const x=3590+Math.round((v-sample.low)*610/(sample.high-sample.low));
+  for(let i=1;i<mv.length;i++)if(x<=mv[i])return pc[i-1]+Math.round((x-mv[i-1])*(pc[i]-pc[i-1])/(mv[i]-mv[i-1]));
+}
 const settings = [
   { label: '蓝牙广播', value: () => sample.bluetooth ? '开启' : '关闭', change: () => { sample.bluetooth = !sample.bluetooth; } },
   { label: '空闲休眠', value: () => sleepOptions[sample.sleep] ? sleepOptions[sample.sleep] + '秒' : '关闭', change: () => { sample.sleep = (sample.sleep + 1) % sleepOptions.length; } },
@@ -78,18 +90,26 @@ const settings = [
   { label:'固件升级',value:()=> '确定进入',change:()=>{page='upgrade';authorization=Date.now()+120000;} },
   { label: '每周开始', value: () => sample.monday ? '星期一' : '星期日', change: () => { sample.monday = !sample.monday; } },
   { label: '电量显示', value: () => sample.showBattery ? '开启' : '关闭', change: () => { sample.showBattery = !sample.showBattery; } },
-  { label: '夜间显示', value: () => sample.invert ? '开启' : '关闭', change: () => { sample.invert = !sample.invert; } },
+  {label:'夜间显示',value:()=>['关闭','开启','22时至07时','23时至07时','00时至07时'][sample.invert],change:()=>sample.invert=(sample.invert+1)%5},
+  {label:'手动刷新',value:()=>sample.manual?'开启':'关闭',change:()=>sample.manual=!sample.manual},
+  {label:'开机页面',value:()=>titles[boots[sample.boot]],change:()=>sample.boot=(sample.boot+1)%6},
+  {label:'走时补偿',value:()=>{const n=tune===1?draft:sample.correction;return (n>0?'+':'')+n+'秒/日'},change:()=>{if(!tune){tune=1;draft=sample.correction}else{sample.correction=draft;tune=0}}},
+  {label:'电量校准',value:()=>tune>=2?(tune===2?'0% ':'100% ')+draft+'毫伏':sample.low+'/'+sample.high+'毫伏',change:()=>{
+    if(!tune){tune=2;draft=sample.low}
+    else if(tune===2){draftLow=draft;tune=3;draft=sample.high}
+    else{sample.low=draftLow;sample.high=draft;tune=0;sample.battery=estimate(4120)}
+  }},
   { label: '当前时间', value: date => pad(date.getHours()) + '时' + pad(date.getMinutes()) + '分' },
   { label: '电池电压', value: () => '4120毫伏 ' + sample.battery + '%' },
   { label: '蓝牙连接', value: () => connected ? '已连接' : '未连接' },
   { label: '充电状态', value: () => charging ? '充电中' : '未充电' },
-  { label: '固件大小', value: () => '117676字节' },
-  { label: '固件余量', value: () => '349268字节' },
+  { label: '固件大小', value: () => '119556字节' },
+  { label: '固件余量', value: () => '347388字节' },
   { label: '今年天数', value: date => {
     const y=date.getFullYear(), start=Date.UTC(y,0,1);
     return (1+(Date.UTC(y,date.getMonth(),date.getDate())-start)/86400000)+' / '+(Date.UTC(y+1,0,1)-start)/86400000;
   } },
-  { label: '关于', value: () => 'v2.5.0' }
+  { label: '关于', value: () => 'v2.6.0' }
 ];
 
 const pad = number => String(number).padStart(2, '0');
@@ -283,7 +303,7 @@ function drawSettings(date) {
     const value = item.value(date);
     text(value, 237 - measure(value), y + 3, true);
   }
-  text(selected===5?'蓝牙升级':selected < 9 ? '确定更改' : '仅查看', 8, 114);
+  text(tune?'A/B 调整 确定继续':selected===5?'蓝牙升级':selected < 13 ? '确定更改' : '仅查看', 8, 114);
   text('长按A返回', 242 - measure('长按A返回'), 114);
 }
 
@@ -326,11 +346,11 @@ function render() {
   const idle = (performance.now() - lastInput) / 1000;
   const timeout = sleepOptions[sample.sleep];
   if (timeout && idle >= timeout) {
-    if (page === 'settings') page = returnPage;
+    if (page === 'settings'){page=returnPage;tune=0;}
     calendarDate = null;
   }
   const hour = date.getHours(), start = nightStarts[sample.night];
-  nightActive = page === 'clock' && start !== null && idle >= (timeout || 60) &&
+  nightActive = !sample.manual && page === 'clock' && start !== null && idle >= (timeout || 60) &&
     (hour < 7 || (start !== 0 && hour >= start));
   rect(0, 0, 250, 128, false);
   if(page==='menu'){
@@ -340,7 +360,7 @@ function render() {
   }else if(page==='games'||games.includes(page))drawGame();
   else if(page==='upgrade'){
     const active=authorization>Date.now();
-    text('固件升级',8,10);text('v2.5.0',175,10);rect(8,30,234,1);
+    text('固件升级',8,10);text('v2.6.0',175,10);rect(8,30,234,1);
     centered(connected?'蓝牙已连接':'蓝牙未连接',125,40);
     centered(!sample.bluetooth&&!connected?'请先开启蓝牙广播':active?'请在网页开始升级':'按确定重新授权',125,64);
     centered(active?'授权有效期120秒':'未授权',125,85);centered('长按A返回',125,108);
@@ -351,7 +371,7 @@ function render() {
   else if (nightActive || page === 'calendar') drawCalendar(calendarDate || date);
   else drawClock(date);
 
-  if(sample.invert){
+  if(negative(hour)){
     const im=ctx.getImageData(0,0,250,128);
     for(let i=0;i<im.data.length;i+=4){
       im.data[i]^=255; im.data[i+1]^=255; im.data[i+2]^=255;
@@ -376,7 +396,11 @@ function render() {
       '确定进入蓝牙升级页，授权有效期为 120 秒。',
       '切换日历第一列为星期日或星期一。',
       '显示或隐藏顶栏电量，蓝牙图标保持独立。',
-      '全屏黑白反转，图片也会反色。预览仅模拟效果，实机请在设备上切换。',
+      '可选关闭、常开或定时反色。重启后请先校时，定时模式早上 7 点结束。',
+      '暂停自动刷新及夜间日历。按确定更新，后台照常计时。',
+      '选择启动页面后，可点模拟重启查看。实机需按住 A+B 满 5 秒。',
+      '确定进入，A 减 B 加，确定保存，长按 A 取消。每天快 2 秒就设为 −2 秒/日。预览时间仍用系统时钟。',
+      '按确定依次调整 0% 和 100% 参考电压，A 减 B 加，最后按确定保存。没有实测值请保留默认。',
       '预览使用电脑时间，实机可通过蓝牙校时。',
       '此处为示例电压和电量，实机显示采样值。',
       '连接状态与蓝牙广播开关分别显示。',
@@ -387,6 +411,8 @@ function render() {
       '固件版本。长按 A 返回原页面。'
     ][selected]
     : calendarDate ? '日期选择中。A 前一天，B 后一天，短按确定回今天，长按 A 退出。'
+    : sample.manual && page==='calendar'?'按确定刷新，5 秒内再次按确定选日，长按 A 返回。'
+    : sample.manual && page==='clock'?'按确定显示最新时间，长按 A 返回。'
     : page === 'calendar' ? '短按确定选择日期，长按确定打开设置。'
     : '长按 A 返回菜单，长按确定打开设置。';
   document.getElementById('hint').textContent = hint;
@@ -397,6 +423,13 @@ function render() {
 
 function press(key) {
   if (!key) return;
+  if(key==='reboot'){
+    page=boots[sample.boot];cursor=Math.max(0,menu.indexOf(page));
+    authorization=tune=armedUntil=game=rounds=selected=0;
+    nightActive=false;calendarDate=null;lastInput=performance.now();render();return;
+  }
+  if(key==='back'||key==='settings')armedUntil=0;
+  if(sample.manual&&!calendarDate&&['clock','calendar'].includes(page)&&['left','right'].includes(key))return;
   lastInput = performance.now();
   if (nightActive) {
     if (key==='confirm'||key==='settings') {page='calendar';nightActive=false;}
@@ -417,7 +450,8 @@ function press(key) {
     if(key==='back'){page='settings';authorization=0;}
     if(key==='confirm')authorization=Date.now()+120000;
   }else if (key === 'back') {
-    if(calendarDate)calendarDate=null;
+    if(tune)tune=0;
+    else if(calendarDate)calendarDate=null;
     else page=page==='settings'?returnPage:'menu';
   }else if(page==='menu'&&key==='confirm'){
     page=menu[cursor];returnPage='menu';selected=0;
@@ -430,10 +464,16 @@ function press(key) {
     }
   } else if (key === 'confirm') {
     if (page === 'settings') settings[selected].change?.();
-    else if (page === 'calendar') calendarDate = today();
+    else if(page==='calendar'){
+      if(sample.manual&&!calendarDate&&performance.now()>=armedUntil)armedUntil=performance.now()+5000;
+      else{calendarDate=today();armedUntil=0;}
+    }
   } else if (key === 'left' || key === 'right') {
     const delta = key === 'left' ? -1 : 1;
-    if (page === 'settings') selected = (selected + delta + settings.length) % settings.length;
+    if(tune){
+      const [lo,hi,step]=[[0,0,0],[-30,30,1],[3390,3790,10],[4100,4300,10]][tune];
+      draft=Math.max(lo,Math.min(hi,draft+delta*step));
+    }else if (page === 'settings') selected = (selected + delta + settings.length) % settings.length;
     else if (calendarDate) {
       const next = new Date(calendarDate);
       next.setDate(next.getDate() + delta);
@@ -497,9 +537,9 @@ if (embedded) window.addEventListener('message', event => {
   if (typeof event.data?.previewConnected === 'boolean' && connected !== event.data.previewConnected) {
     connected = event.data.previewConnected;
     if(!connected)authorization=0;
-    render();
+    if(!sample.manual||page==="settings"||page==="upgrade")render();
   }
-  if (typeof event.data?.charging === 'boolean') { charging=event.data.charging; render(); }
+  if (typeof event.data?.charging === 'boolean') { charging=event.data.charging;if(!sample.manual||page==="settings"||page==="upgrade")render(); }
   press(event.data?.previewKey);
 });
 
@@ -511,9 +551,9 @@ setInterval(() => {
   const date = today();
   const minute = Math.floor(+date / 60000);
   if(page==='upgrade'&&authorization&&Date.now()>=authorization){authorization=0;render();}
-  if (minute !== renderedMinute ||
+  if ((minute !== renderedMinute && (!sample.manual||page==='settings'||page==='upgrade')) ||
       (limit && idle >= limit && (page === 'settings' || calendarDate)) ||
-      (sample.night && page === 'clock' && !nightActive && idle >= (limit || 60) &&
+      (!sample.manual && sample.night && page === 'clock' && !nightActive && idle >= (limit || 60) &&
         (date.getHours() < 7 || (sample.night !== 3 && date.getHours() >= nightStarts[sample.night]))))
     render();
 }, 1000);

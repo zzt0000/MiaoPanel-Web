@@ -429,6 +429,9 @@
     if (typeof event.data?.previewHint === 'string') $('previewHint').textContent = event.data.previewHint;
   });
 
+  $('previewReset').onclick=()=>previewKey('reboot');
+  const sides=new Map();
+  let resetTimer;
   function bindPreviewButton(id, shortKey, longKey) {
     const button = $(id);
     let held = false;
@@ -441,8 +444,18 @@
       held = false;
       started = performance.now();
       timer = setTimeout(() => { held = true; previewKey(longKey); }, 1000);
+      if(id!=='previewConfirm'){
+        sides.set(id,()=>{stop();held=true;});
+        if(sides.size===2){
+          sides.forEach(cancel=>cancel());
+          clearTimeout(resetTimer);
+          resetTimer=setTimeout(()=>previewKey('reboot'),5000);
+        }
+      }
     });
-    button.addEventListener('pointercancel', stop);
+    const release=()=>{if(sides.delete(id))clearTimeout(resetTimer);};
+    button.addEventListener('pointercancel',()=>{release();stop();});
+    button.addEventListener('pointerup',release);
     button.addEventListener('pointerup', () => {
       if (!held && started !== undefined && performance.now() - started >= 1000) {
         held = true;
